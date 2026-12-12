@@ -60,10 +60,11 @@ public class FA implements Cloneable {
     return O.getInt(state) != 0;
   }
 
-  // Check if this is an FAO.
+  // Check if this is an FAO, i.e., some output is neither 0 nor 1 (outputs may be negative).
   public boolean isFAO() {
     for (int i=0;i<Q;i++) {
-      if (O.getInt(i) > 1) {
+      int o = O.getInt(i);
+      if (o != 0 && o != 1) {
         return true;
       }
     }
