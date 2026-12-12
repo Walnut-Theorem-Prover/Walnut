@@ -52,6 +52,14 @@ public class AutomatonReaderTest {
   }
 
   @Test
+  void testSymbolNotInAlphabet() {
+    // "2 1 -> 1" with alphabet {0,1} {0,1} must not be silently read as another symbol
+    Assertions.assertThrows(WalnutException.class, () ->
+        AutomatonReader.readAutomaton(A,
+            Session.getAddressForUnitTestResources() + "bogusSymbolNotInAlphabet.txt"));
+  }
+
+  @Test
   void testInvalidSyntax() {
     // invalid syntax
     Assertions.assertThrows(WalnutException.class, () ->
