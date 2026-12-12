@@ -175,7 +175,9 @@ public class ArithmeticOperator extends Operator {
 
             Logging.indent();
 
-            M = new Automaton(true);
+            // OR over outputs o of (word = o & result of applying op to o), so that positions where a
+            // partial word automaton is undefined are rejected (same as RelationalOperator).
+            M = new Automaton(false);
             for (int o : word.wordAutomaton.fa.getO()) {
                 Automaton N = word.wordAutomaton.clone();
                 WordAutomaton.compareWordAutomaton(N, o, RelationalOperator.Ops.EQUAL);
@@ -188,8 +190,8 @@ public class ArithmeticOperator extends Operator {
                 } else {
                     C = ns.arithmetic(o, arithmetic.identifier, c, opp);
                 }
-                N = AutomatonLogicalOps.imply(N, C, LogicalOperator.IMPLY);
-                M = AutomatonLogicalOps.and(M, N);
+                N = AutomatonLogicalOps.and(N, C);
+                M = AutomatonLogicalOps.or(M, N, LogicalOperator.OR);
             }
             M = AutomatonLogicalOps.and(M, word.M);
             AutomatonQuantification.quantify(M, word.identifiersToQuantify);

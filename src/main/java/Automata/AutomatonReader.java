@@ -124,6 +124,13 @@ public class AutomatonReader {
             throw new WalnutException("This automaton requires a " + automaton.richAlphabet.getA().size() +
                 "-tuple as input: line " + lineNumber + " of file " + address);
         }
+        for (int i = 0; i < input.size(); i++) {
+            Integer symbol = input.get(i);
+            if (symbol != null && !automaton.richAlphabet.getA().get(i).contains(symbol)) {
+                throw new WalnutException("Symbol " + symbol + " is not in the alphabet of input " + (i + 1) +
+                    ": line " + lineNumber + " of file " + address);
+            }
+        }
     }
 
     static long firstParse(Automaton automaton,

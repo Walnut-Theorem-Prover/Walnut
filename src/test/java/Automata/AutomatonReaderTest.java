@@ -52,6 +52,22 @@ public class AutomatonReaderTest {
   }
 
   @Test
+  void testSymbolNotInAlphabet() {
+    // "2 1 -> 1" with alphabet {0,1} {0,1} must not be silently read as another symbol
+    Assertions.assertThrows(WalnutException.class, () ->
+        AutomatonReader.readAutomaton(A,
+            Session.getAddressForUnitTestResources() + "bogusSymbolNotInAlphabet.txt"));
+  }
+
+  @Test
+  void testNondeterministicWordAutomatonWithNegativeOutput() {
+    // Outputs 0 and -1. This used to be determinized as an ordinary automaton, so -1 became 1.
+    Assertions.assertThrows(WalnutException.class, () ->
+        AutomatonReader.readAutomaton(A,
+            Session.getAddressForUnitTestResources() + "bogusNegativeOutputNFAO.txt"));
+  }
+
+  @Test
   void testInvalidSyntax() {
     // invalid syntax
     Assertions.assertThrows(WalnutException.class, () ->
