@@ -212,7 +212,7 @@ public class AutomatonLogicalOps {
             // this will be a temporary A that will be the same as self except it will start from the A
             Automaton T = A.clone();
 
-            if (i != 0) {
+            if (i != T.fa.getQ0()) {
                 T.fa.setQ0(i);
                 T.forceCanonize();
             }

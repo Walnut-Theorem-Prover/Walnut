@@ -37,6 +37,15 @@ class AutomatonTest {
   }
 
   @Test
+  void testRightQuotientNonzeroInitialState() {
+    // The first declared state (1) is the initial state. L(A) = words containing a 0, L(B) = {1}.
+    Session.setPathsAndNamesIntegrationTests();
+    Automaton A = new Automaton(Session.getAddressForUnitTestResources() + "quotientNonzeroInitial.txt");
+    Automaton B = new Automaton(Session.getAddressForUnitTestResources() + "quotientOne.txt");
+    Assertions.assertFalse(AutomatonLogicalOps.rightQuotient(A, B, false).isEmpty());
+  }
+
+  @Test
   void testTrueAutomaton() {
     Automaton A = new Automaton(true);
     Assertions.assertFalse(A.isEmpty());
