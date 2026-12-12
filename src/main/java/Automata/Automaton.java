@@ -276,8 +276,10 @@ public class Automaton {
     public void randomLabel() {
         int aSize = richAlphabet.getA().size();
         List<String> randomNames = new ArrayList<>(aSize);
+        // Zero-pad so that lexicographic order (used by sortLabel) matches input order.
+        String format = "%0" + Integer.toString(Math.max(aSize - 1, 0)).length() + "d";
         for(int i=0;i<aSize;i++) {
-            randomNames.add(Integer.toString(i));}
+            randomNames.add(String.format(format, i));}
         setLabel(randomNames);
     }
     private void unlabel() {

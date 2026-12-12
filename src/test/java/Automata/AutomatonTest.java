@@ -28,6 +28,15 @@ class AutomatonTest {
   }
 
   @Test
+  void testRandomLabelKeepsInputOrder() {
+    // With 11+ inputs, labels "0".."10" used to sort as "0","1","10","2",..., which permuted the inputs.
+    Session.setPathsAndNamesIntegrationTests();
+    Automaton A = new Automaton(Session.getAddressForUnitTestResources() + "elevenInputs.txt");
+    A.randomLabel();
+    Assertions.assertTrue(Main.UtilityMethods.isSorted(A.getLabel()), A.getLabel().toString());
+  }
+
+  @Test
   void testTrueAutomaton() {
     Automaton A = new Automaton(true);
     Assertions.assertFalse(A.isEmpty());
