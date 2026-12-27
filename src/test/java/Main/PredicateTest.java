@@ -23,6 +23,63 @@ public class PredicateTest {
 		Assertions.assertEquals("a:1:=_msd_3", p.toString());
 	}
 
+	@Test
+	void nestedNumberSystems() {
+		Predicate p = new Predicate("(?msd_3 a=1 & ((?lsd_4 b=1) & c=1) & d=1) & e=1");
+		Assertions.assertEquals("a:1:=_msd_3:b:1:=_lsd_4:c:1:=_msd_3:&:&:d:1:=_msd_3:&:e:1:=_msd_2:&",
+				p.toString());
+	}
+
+	@Test
+	void repeatedDeclarationsRestoreCallerDefault() {
+		Predicate p = new Predicate("lsd_2", "(?msd_2 ?msd_3 (i+1)) + (j+1)", 0);
+		Assertions.assertEquals("i:1:+_msd_3:j:1:+_lsd_2:+_lsd_2", p.toString());
+	}
+
+	@Test
+	void wordIndices() {
+		Session.setPathsAndNamesIntegrationTests();
+		Assertions.assertEquals("i:1:+_msd_2:T:j:T2", new Predicate(".T2[T[i+1]] [j]").toString());
+		Assertions.assertEquals("n:n:T:n:T:=_msd_2:A", new Predicate("A n T[n]=T[n]").toString());
+		Assertions.assertThrows(WalnutException.class, () -> new Predicate("T2[i][ ]"));
+	}
+
+	@Test
+	void unfinishedWordIndices() {
+		Session.setPathsAndNamesIntegrationTests();
+		for (String input : List.of("T[n", "T[T[n]", "T[n][j", "T[n]=T[n][bogus")) {
+			WalnutException error = Assertions.assertThrows(WalnutException.class, () -> new Predicate(input));
+			Assertions.assertTrue(error.getMessage().startsWith("unbalanced bracket"), error.getMessage());
+		}
+	}
+
+	@Test
+	void functionArguments() {
+		Session.setPathsAndNamesIntegrationTests();
+		Assertions.assertEquals("n:2:+_msd_2:m:1:+_msd_2:diffbyone",
+				new Predicate("$diffbyone((n+2),(m+1))").toString());
+		Assertions.assertThrows(WalnutException.class, () -> new Predicate("$diffbyone(n,)"));
+		Assertions.assertThrows(WalnutException.class, () -> new Predicate("$diffbyone(n,(m+1)"));
+	}
+
+	@Test
+	void nestedSymbolicFunctions() {
+		Predicate p = new Predicate("msd_3", "$hyp($hyp(n-1)+1)", 10, "hyp");
+		Assertions.assertEquals("n:1:-_msd_3:$hyp:1:+_msd_3:$hyp", p.toString());
+		List<Token> tokens = p.getPostOrder();
+		Assertions.assertInstanceOf(Predicate.SymbolicFunction.class, tokens.get(3));
+		Assertions.assertInstanceOf(Predicate.SymbolicFunction.class, tokens.get(6));
+		Assertions.assertEquals(16, tokens.get(3).getPositionInPredicate());
+		Assertions.assertEquals(11, tokens.get(6).getPositionInPredicate());
+	}
+
+	@Test
+	void symbolicFunctionNameAndArity() {
+		for (String call : List.of("$hyp()", "$hyp(n,1)", "$hyp($other(n))")) {
+			Assertions.assertThrows(WalnutException.class, () -> new Predicate("msd_2", call, 0, "hyp"), call);
+		}
+	}
+
 	static class PredTest {
 		public PredTest(int i, String macro, String pred, String expectedPredicate, String expected){
 			this.macro = macro;

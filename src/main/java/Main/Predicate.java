@@ -50,6 +50,7 @@ public class Predicate {
     String predicate;
     List<Token> postOrder;
     private final Stack<Operator> operatorStack;
+    public final boolean defWord;
     private final int realStartingPosition;
     private final String defaultNumberSystem;
     private final String symbolicFunction;
@@ -59,7 +60,6 @@ public class Predicate {
     private Matcher MATCHER_FOR_ARITHMETIC_OPERATORS;
     private Matcher MATCHER_FOR_NUMBER_SYSTEM;
     private Matcher MATCHER_FOR_WORD;
-    private Matcher MATCHER_FOR_WORD_WITH_DELIMITER;
     private Matcher MATCHER_FOR_FUNCTION;
     private Matcher MATCHER_FOR_MACRO;
     private Matcher MATCHER_FOR_VARIABLE;
@@ -97,8 +97,9 @@ public class Predicate {
     static Pattern PATTERN_FOR_NUMBER_SYSTEM = Pattern.compile(ANCHOR + WHITESPACE + NUMBER_SYSTEM);
     private static final int R_NUMBER_SYSTEM_TOKEN = 1;
 
-    static Pattern PATTERN_FOR_WORD = Pattern.compile(ANCHOR + WHITESPACE + ALPHANUMERIC + WHITESPACE + LEFT_BRACKET);
-    static Pattern PATTERN_FOR_WORD_WITH_DELIMITER = Pattern.compile(ANCHOR + WHITESPACE + "\\.([a-zA-Z]\\w*)" + WHITESPACE + LEFT_BRACKET);
+    // In ordinary predicates, the logical operator matcher gets first choice of A, E and I.
+    static Pattern PATTERN_FOR_WORD = Pattern.compile(
+        ANCHOR + WHITESPACE + "\\.?" + Prover.RE_WORD_OF_CMD_NO_SPC + WHITESPACE + LEFT_BRACKET);
     static Pattern PATTERN_FOR_FUNCTION = Pattern.compile(ANCHOR + WHITESPACE + "\\$" + ALPHANUMERIC + WHITESPACE + LEFT_PAREN);
     static Pattern PATTERN_FOR_MACRO = Pattern.compile(ANCHOR + "(\\s*)\\#" + ALPHANUMERIC + WHITESPACE + LEFT_PAREN);
     static Pattern PATTERN_FOR_VARIABLE = Pattern.compile(ANCHOR + WHITESPACE + ALPHANUMERIC);
@@ -112,6 +113,10 @@ public class Predicate {
 
     public Predicate(String predicate) {
         this(MSD_2, predicate, 0);
+    }
+
+    public static Predicate forDefWord(String expression) {
+        return new Predicate(MSD_2, expression, 0, null, true);
     }
 
     /**
@@ -131,7 +136,6 @@ public class Predicate {
         MATCHER_FOR_ARITHMETIC_OPERATORS = PATTERN_FOR_ARITHMETIC_OPERATORS.matcher(predicate);
         MATCHER_FOR_NUMBER_SYSTEM = PATTERN_FOR_NUMBER_SYSTEM.matcher(predicate);
         MATCHER_FOR_WORD = PATTERN_FOR_WORD.matcher(predicate);
-        MATCHER_FOR_WORD_WITH_DELIMITER = PATTERN_FOR_WORD_WITH_DELIMITER.matcher(predicate);
         MATCHER_FOR_FUNCTION = PATTERN_FOR_FUNCTION.matcher(predicate);
         MATCHER_FOR_MACRO = PATTERN_FOR_MACRO.matcher(predicate);
         MATCHER_FOR_VARIABLE = PATTERN_FOR_VARIABLE.matcher(predicate);
@@ -154,6 +158,12 @@ public class Predicate {
             String predicate,
             int realStartingPosition,
             String symbolicFunction) {
+        this(defaultNumberSystem, predicate, realStartingPosition, symbolicFunction, false);
+    }
+
+    private Predicate(String defaultNumberSystem, String predicate, int realStartingPosition,
+                      String symbolicFunction, boolean defWord) {
+        this.defWord = defWord;
         operatorStack = new Stack<>();
         postOrder = new ArrayList<>();
         this.realStartingPosition = realStartingPosition;
@@ -165,16 +175,23 @@ public class Predicate {
         tokenizeAndComputePostOrder();
     }
 
+    private String numberSystemOrDefault(String explicitNumberSystem) {
+        return explicitNumberSystem == null ? defaultNumberSystem : explicitNumberSystem;
+    }
+
     private void tokenizeAndComputePostOrder() {
+        // Save one declaration per open parenthesis. Null means no ?base is in scope,
+        // even when the parser has a default number system.
         Stack<String> numberSystems = new Stack<>();
-        numberSystems.push(defaultNumberSystem);
-        String currentNumberSystem = defaultNumberSystem;
+        String explicitNumberSystem = null;
         int index = 0;
         Token t;
         Operator op;
         boolean lastTokenWasOperator = true;
         while (index < predicate.length()) {
-            if (matchAt(MATCHER_FOR_LOGICAL_OPERATORS, index)) {
+            String currentNumberSystem = numberSystemOrDefault(explicitNumberSystem);
+            // In defword, A[n] is a word and A n ... is a quantifier.
+            if (matchAt(MATCHER_FOR_LOGICAL_OPERATORS, index) && !(defWord && matchAt(MATCHER_FOR_WORD, index))) {
                 lastTokenWasOperator = true;
                 Matcher matcher = MATCHER_FOR_LOGICAL_OPERATORS;
                 final String opStr = matcher.group(1);
@@ -209,11 +226,7 @@ public class Predicate {
             } else if (matchAt(MATCHER_FOR_WORD, index)) {
                 if (!lastTokenWasOperator) throw WalnutException.operatorMissing(realStartingPosition + index);
                 lastTokenWasOperator = false;
-                index = putWord(currentNumberSystem, false);
-            } else if (matchAt(MATCHER_FOR_WORD_WITH_DELIMITER, index)) {
-                if (!lastTokenWasOperator) throw WalnutException.operatorMissing(realStartingPosition + index);
-                lastTokenWasOperator = false;
-                index = putWord(currentNumberSystem, true);
+                index = putWord(explicitNumberSystem);
             } else if (matchAt(MATCHER_FOR_FUNCTION, index)) {
                 if (!lastTokenWasOperator) throw WalnutException.operatorMissing(realStartingPosition + index);
                 lastTokenWasOperator = false;
@@ -241,19 +254,17 @@ public class Predicate {
                 t.put(postOrder);
                 index = MATCHER_FOR_ALPHABET_LETTER.end();
             } else if (matchAt(MATCHER_FOR_NUMBER_SYSTEM, index)) {
-                String tmp = NumberSystem.normalizeNumberSystemToken(MATCHER_FOR_NUMBER_SYSTEM.group(R_NUMBER_SYSTEM_TOKEN));
-                numberSystems.push(tmp);
-                currentNumberSystem = tmp;
+                explicitNumberSystem = NumberSystem.normalizeNumberSystemToken(MATCHER_FOR_NUMBER_SYSTEM.group(R_NUMBER_SYSTEM_TOKEN));
                 index = MATCHER_FOR_NUMBER_SYSTEM.end();
             } else if (matchAt(MATCHER_FOR_LEFT_PARENTHESIS, index)) {
                 op = new LeftParenthesis(realStartingPosition + index);
                 op.put(postOrder, operatorStack);
-                numberSystems.push("(");
+                numberSystems.push(explicitNumberSystem);
                 index = MATCHER_FOR_LEFT_PARENTHESIS.end();
             } else if (matchAt(MATCHER_FOR_RIGHT_PARENTHESIS, index)) {
                 op = new RightParenthesis(realStartingPosition + index);
                 op.put(postOrder, operatorStack);
-                currentNumberSystem = findCurrentNumberSystem(numberSystems);
+                explicitNumberSystem = numberSystems.pop();
                 index = MATCHER_FOR_RIGHT_PARENTHESIS.end();
             } else if (matchAt(MATCHER_FOR_WHITESPACE, index)) {
                 index = MATCHER_FOR_WHITESPACE.end();
@@ -272,27 +283,6 @@ public class Predicate {
         }
     }
 
-    private String findCurrentNumberSystem(Stack<String> numberSystems) {
-        String currentNumberSystem = defaultNumberSystem;
-        while (!numberSystems.isEmpty()) {
-            if (numberSystems.pop().equals("(")) {
-                Stack<String> tmp = new Stack<>();
-                while (!numberSystems.isEmpty()) {
-                    tmp.push(numberSystems.pop());
-                    if (!tmp.peek().equals("(")) {
-                        currentNumberSystem = tmp.peek();
-                        break;
-                    }
-                }
-                while (!tmp.isEmpty()) {
-                    numberSystems.push(tmp.pop());
-                }
-                break;
-            }
-        }
-        return currentNumberSystem;
-    }
-
     private int handleQuantifier() {
         String[] listOfVars = MATCHER_FOR_LIST_OF_QUANTIFIED_VARIABLES.group(1).split("(\\s|,)+");
         Operator op = new LogicalOperator(MATCHER_FOR_LOGICAL_OPERATORS.start(), MATCHER_FOR_LOGICAL_OPERATORS.group(1), listOfVars.length);
@@ -304,160 +294,81 @@ public class Predicate {
         return MATCHER_FOR_LIST_OF_QUANTIFIED_VARIABLES.end();
     }
 
-    private int putWord(String defaultNumberSystem, boolean withDelimiter) {
-        Matcher matcher = MATCHER_FOR_WORD;
-        if (withDelimiter) {
-            matcher = MATCHER_FOR_WORD_WITH_DELIMITER;
-        }
-
-        Matcher m_leftBracket = PATTERN_LEFT_BRACKET.matcher(predicate);
-
-        Automaton A = new Automaton(Session.getReadFileForWordsLibrary(matcher.group(1) + TXT_EXTENSION));
-
-        Stack<Character> bracketStack = new Stack<>();
-        bracketStack.push('[');
-        int i = matcher.end();
-        List<Predicate> indices = new ArrayList<>();
-        StringBuilder buf = new StringBuilder();
-        int startingPosition = i;
-        while (i < predicate.length()) {
-            char ch = predicate.charAt(i);
-            if (ch == ']') {
-                if (bracketStack.isEmpty())
-                    throw WalnutException.unbalancedBracket(realStartingPosition + i);
-                bracketStack.pop();
-                if (bracketStack.isEmpty()) {
-                    indices.add(new Predicate(defaultNumberSystem, buf.toString(), realStartingPosition + startingPosition));
-                    buf = new StringBuilder();
-                    if (matchAt(m_leftBracket, i + 1)) {
-                        bracketStack.push('[');
-                        i = m_leftBracket.end();
-                        startingPosition = i;
-                        continue;
-                    } else {
-                        break;
-                    }
-                } else
-                    buf.append(']');
-            } else {
-                buf.append(ch);
-                if (ch == '[') bracketStack.push('[');
+    private int putWord(String explicitNumberSystem) {
+        String name = MATCHER_FOR_WORD.group(1);
+        Automaton A = new Automaton(Session.getReadFileForWordsLibrary(name + TXT_EXTENSION));
+        Matcher nextIndex = PATTERN_LEFT_BRACKET.matcher(predicate);
+        int start = MATCHER_FOR_WORD.end();
+        int count = 0;
+        int end;
+        while (true) {
+            // The matcher has already consumed the opening bracket of this index.
+            int depth = 1;
+            end = start;
+            while (end < predicate.length() && depth > 0) {
+                char ch = predicate.charAt(end++);
+                if (ch == '[') depth++;
+                if (ch == ']') depth--;
             }
-            i++;
+            if (depth != 0) throw WalnutException.unbalancedBracket(realStartingPosition + start - 1);
+
+            String base = numberSystemOrDefault(explicitNumberSystem);
+            // Infer each index separately, e.g. Fibonacci arithmetic in F[2*n+5].
+            if (defWord && explicitNumberSystem == null && count < A.getArity()) {
+                NumberSystem ns = A.getNS().get(count);
+                if (ns != null) base = ns.getName();
+            }
+            Predicate index = new Predicate(base, predicate.substring(start, end - 1), realStartingPosition + start);
+            count++;
+            if (index.getPostOrder().isEmpty()) {
+                throw new WalnutException("index " + count + " of the word " + name
+                    + " cannot be empty: char at " + MATCHER_FOR_WORD.start(1));
+            }
+            postOrder.addAll(index.getPostOrder());
+            if (!matchAt(nextIndex, end)) break;
+            start = nextIndex.end();
         }
-        for (Predicate p : indices) {
-            List<Token> tmp = p.getPostOrder();
-            if (tmp.isEmpty())
-                throw new WalnutException("index " + (indices.indexOf(p) + 1) + " of the word " + matcher.group(1) + " cannot be empty: char at " + matcher.start(1));
-            postOrder.addAll(tmp);
-        }
-        Word w = new Word(realStartingPosition + matcher.start(1), matcher.group(1), A, indices.size());
-        w.put(postOrder);
-        return i + 1;
+        new Word(realStartingPosition + MATCHER_FOR_WORD.start(1), name, A, count).put(postOrder);
+        return end;
     }
 
-    /**
-     * @param startPos The position in the original string where this argument began
-     */
     private record ParsedArgument(String text, int startPos) { }
+    private record ParseResult(List<ParsedArgument> arguments, int endIndex) { }
 
-    /**
-     * Parses comma-separated arguments enclosed in parentheses starting at {@code startIndex}.
-     * Returns a list of ParsedArgument (text + start offset) and the final index.
-     */
-    private ParseResult parseParenthesizedArguments(int startIndex) {
-        ParseResult result = new ParseResult();
-        result.arguments = new ArrayList<>();
-
-        Stack<Character> parenthesisStack = new Stack<>();
-        parenthesisStack.push('(');
-
-        StringBuilder buf = new StringBuilder();
-        int currentArgStart = startIndex; // Track where the current argument starts
-
-        int i = startIndex;
-        while (i < predicate.length()) {
+    /** Split at outermost commas, starting just after the opening parenthesis. */
+    private ParseResult parseParenthesizedArguments(int start) {
+        List<ParsedArgument> arguments = new ArrayList<>();
+        int depth = 0;
+        for (int i = start; i < predicate.length(); i++) {
             char ch = predicate.charAt(i);
-
-            // Check for invalid macro characters
             if (ch == '#' || (ch == '$' && symbolicFunction == null)) {
                 throw WalnutException.internalMacro(realStartingPosition + i);
             }
-
-            // Closing parenthesis
-            if (ch == ')') {
-                if (parenthesisStack.isEmpty()) {
-                    throw WalnutException.unbalancedParen(realStartingPosition + i);
-                }
-                parenthesisStack.pop();
-
-                // If the stack is empty, we've closed the top-level '('
-                if (parenthesisStack.isEmpty()) {
-                    // Add whatever we have in buf as the last argument
-                    result.arguments.add(new ParsedArgument(buf.toString(), currentArgStart));
-                    result.endIndex = i; // We'll use i outside to know where to substring
-                    break;
-                }
-                // If it's not empty, this ) belongs to a nested parenthesis
-                buf.append(ch);
-
-                // Comma at top level => end of one argument, start of next
-            } else if (ch == ',') {
-                if (parenthesisStack.size() == 1) {
-                    // Top-level comma => finalize one argument
-                    result.arguments.add(new ParsedArgument(buf.toString(), currentArgStart));
-                    buf = new StringBuilder();
-                    currentArgStart = i + 1;
-                } else {
-                    // Nested comma, just text
-                    buf.append(ch);
-                }
-            } else {
-                // Normal character
-                buf.append(ch);
-                if (ch == '(') {
-                    parenthesisStack.push('(');
-                }
+            if (depth == 0 && (ch == ',' || ch == ')')) {
+                arguments.add(new ParsedArgument(predicate.substring(start, i), start));
+                if (ch == ')') return new ParseResult(arguments, i);
+                start = i + 1;
+            } else if (ch == '(') {
+                depth++;
+            } else if (ch == ')') {
+                depth--;
             }
-            i++;
         }
-
-        // If we exit the loop but the stack isn't empty, we have unbalanced parentheses
-        if (!parenthesisStack.isEmpty()) {
-            throw WalnutException.unbalancedParen(realStartingPosition + i);
-        }
-
-        return result;
-    }
-
-    /** Simple data holder for parseParenthesizedArguments(...) results. */
-    private static class ParseResult {
-        List<ParsedArgument> arguments;
-        int endIndex;
+        throw WalnutException.unbalancedParen(realStartingPosition + predicate.length());
     }
 
     private int putMacro() {
         Matcher matcher = MATCHER_FOR_MACRO;
-
-        StringBuilder macro = readMacroFile(matcher.group(2));
-
-        // Parse arguments starting just after the matched macro syntax
+        String macro = readMacroFile(matcher.group(2)).toString();
         ParseResult parseResult = parseParenthesizedArguments(matcher.end());
-        List<ParsedArgument> parsedArguments = parseResult.arguments;
+        List<ParsedArgument> arguments = parseResult.arguments;
 
-        // Convert them to a simple List<String> to do replacements
-        List<String> arguments = new ArrayList<>(parsedArguments.size());
-        for (ParsedArgument argData : parsedArguments) {
-            arguments.add(argData.text);
-        }
-
-        // Replace in reverse order: "%0", "%1", etc.
+        // Replace %10 before %1, etc.
         for (int arg = arguments.size() - 1; arg >= 0; arg--) {
-            macro = new StringBuilder(macro.toString().replaceAll("%" + arg, arguments.get(arg)));
+            macro = macro.replaceAll("%" + arg, arguments.get(arg).text);
         }
 
         // Insert the expanded macro back into predicate
-        // parseResult.endIndex is where the closing parenthesis was
         predicate = predicate.substring(
             0, matcher.start()) + matcher.group(1) + macro + predicate.substring(parseResult.endIndex + 1);
 
@@ -467,50 +378,37 @@ public class Predicate {
 
     private int putFunction(String defaultNumberSystem) {
         Matcher matcher = MATCHER_FOR_FUNCTION;
-
-        // Construct the Automaton
         String functionName = matcher.group(1);
+        if (symbolicFunction != null && !symbolicFunction.equals(functionName)) {
+            throw new WalnutException("Only $" + symbolicFunction + " is supported in a symbolic expression");
+        }
         Automaton A = symbolicFunction == null ? Automaton.readAutomatonFromFile(functionName) : null;
-
-        // Parse parentheses for function arguments
         ParseResult parseResult = parseParenthesizedArguments(matcher.end());
-        List<ParsedArgument> parsedArgs = parseResult.arguments;
-
-        // Convert the parsed strings to Predicate objects
-        List<Predicate> arguments = new ArrayList<>(parsedArgs.size());
-        for (ParsedArgument argData : parsedArgs) {
-            arguments.add(new Predicate(
-                defaultNumberSystem, argData.text, realStartingPosition + argData.startPos, symbolicFunction));
-        }
-
-        // If there's a single empty argument, remove it
-        if (arguments.size() == 1 && arguments.get(0).getPostOrder().isEmpty()) {
-            arguments.remove(0);
-        }
-
-        // Collect postOrder from each argument, throwing an error if any are empty (except the single-arg case above)
-        for (Predicate p : arguments) {
-            List<Token> tmp = p.getPostOrder();
-            if (tmp.isEmpty() && arguments.size() > 1) {
-                throw new WalnutException(
-                    "argument " + (arguments.indexOf(p) + 1)
-                        + " of the function " + functionName + " cannot be empty: char at " + matcher.start(1)
-                );
+        int count = 0;
+        for (ParsedArgument arg : parseResult.arguments) {
+            Predicate argument = new Predicate(
+                defaultNumberSystem, arg.text, realStartingPosition + arg.startPos, symbolicFunction);
+            if (argument.getPostOrder().isEmpty()) {
+                if (parseResult.arguments.size() == 1) break; // f() has no arguments.
+                throw new WalnutException("argument " + (count + 1) + " of the function " + functionName
+                    + " cannot be empty: char at " + matcher.start(1));
             }
-            postOrder.addAll(tmp);
+            postOrder.addAll(argument.getPostOrder());
+            count++;
         }
 
-        // Create and populate the Function
-        Function f = new Function(
-            defaultNumberSystem, realStartingPosition + matcher.start(1), matcher.group(1),
-            A, arguments.size());
-        f.put(postOrder);
-
-        // Return one past the closing parenthesis
+        int position = realStartingPosition + matcher.start(1);
+        if (symbolicFunction == null) {
+            new Function(defaultNumberSystem, position, functionName, A, count).put(postOrder);
+        } else {
+            // A recurrence interprets this call later, once the hypothesis is known.
+            if (count != 1) {
+                throw new WalnutException("function " + functionName + " requires 1 argument: char at " + position);
+            }
+            new SymbolicFunction(position, functionName).put(postOrder);
+        }
         return parseResult.endIndex + 1;
     }
-
-
 
     private static StringBuilder readMacroFile(String filename) {
         StringBuilder macro = new StringBuilder();
