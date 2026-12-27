@@ -35,7 +35,6 @@ import Main.Commands.*;
  * and parse and dispatch the command appropriately.
  */
 public class Prover {
-  static final String RE_FOR_THE_LIST_OF_CMDS = "(aal|eval|def|macro|reg|load|ost|exit|quit|cls|clear|combine|morphism|promote|image|inf|split|rsplit|join|test|transduce|reverse|minimize|convert|fixleadzero|fixtrailzero|alphabet|union|intersect|star|concat|rightquo|leftquo|describe|export|help)";
   static final String RE_START = "^";
   // Basic identifier: used for free variables, combine, etc.
   public static final String RE_IDENTIFIER = "[a-zA-Z]\\w*";
@@ -44,11 +43,7 @@ public class Prover {
   // Optional "=<int>"
   public static final String RE_EQ_INT_OPTIONAL = "(=-?\\d+)?";
 
-  /**
-   * the high-level scheme of a command is a name followed by some arguments and ending in either ; : or ::
-   */
-  static final String RE_FOR_CMD = RE_START + "(\\w+)(\\s+.*)?";
-  static final Pattern PAT_FOR_CMD = Pattern.compile(RE_FOR_CMD);
+  static final Pattern PAT_FOR_CMD = Pattern.compile(RE_START + "\\w+");
 
   public static final String FIXTRAILZERO = "fixtrailzero";
   public static final String CONVERT = "convert";
@@ -414,16 +409,7 @@ public class Prover {
     }
     Logging.logCommand(originalCommand);
 
-    Matcher matcher_for_command = PAT_FOR_CMD.matcher(s);
-    if (!matcher_for_command.find()) {
-      throw WalnutException.invalidCommand(s);
-    }
-
-    String commandName = matcher_for_command.group(1);
-    if (!commandName.matches(RE_FOR_THE_LIST_OF_CMDS)) {
-      throw WalnutException.noSuchCommand();
-    }
-
+    String commandName = commandName(s);
     boolean exitVal = !(commandName.equals(EXIT) || commandName.equals(QUIT));
     if (commandName.equals(LOAD)) {
       exitVal = loadCommand(s); // special-case, since load is a batch command
@@ -472,15 +458,13 @@ public class Prover {
     }
     Logging.logCommand(originalCommand);
 
-    Matcher matcher_for_command = PAT_FOR_CMD.matcher(s);
-    if (!matcher_for_command.find()) throw WalnutException.invalidCommand(s);
+    return processCommand(s, commandName(s));
+  }
 
-    String commandName = matcher_for_command.group(1);
-    if (!commandName.matches(RE_FOR_THE_LIST_OF_CMDS)) {
-      throw WalnutException.noSuchCommand();
-    }
-
-    return processCommand(s, commandName);
+  private static String commandName(String s) {
+    Matcher matcher = PAT_FOR_CMD.matcher(s);
+    if (!matcher.find()) throw WalnutException.invalidCommand(s);
+    return matcher.group();
   }
 
   private TestCase processCommand(String s, String commandName) throws IOException {
@@ -583,7 +567,7 @@ public class Prover {
       case UNION -> {
         return unionCommand(s);
       }
-      default -> throw WalnutException.invalidCommand(commandName);
+      default -> throw WalnutException.noSuchCommand();
     }
     return null;
   }

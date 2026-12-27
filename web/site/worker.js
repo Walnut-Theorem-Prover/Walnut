@@ -92,7 +92,7 @@ async function start() {
   W.init();
   W.drainDirtyPaths();
   W.drainDeletedPaths();
-  postMessage({ type: 'ready', version: W.version(), restored: Object.keys(saved).length, tree: tree() });
+  postMessage({ type: 'ready', home: HOME, version: W.version(), restored: Object.keys(saved).length, tree: tree() });
 }
 
 const handlers = {

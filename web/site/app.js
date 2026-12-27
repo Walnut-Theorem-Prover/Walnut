@@ -12,9 +12,9 @@ const viewer = $('viewer');
 const HISTORY_KEY = 'walnut.history';
 const THEME_KEY = 'walnut.theme';
 const OPEN_DIRS_KEY = 'walnut.openDirs';
-const HOME_PREFIX = '/walnut/'; // the prover's internal home directory, stripped from paths in output
 
 let worker = null;
+let homePrefix;
 let ready = false;
 let running = null; // { entry, outEl, started, timer }
 let nextId = 1;
@@ -72,6 +72,7 @@ function onWorkerMessage(event) {
   const msg = event.data;
   switch (msg.type) {
     case 'ready':
+      homePrefix = msg.home;
       ready = true;
       setStatus('ready', 'Ready');
       $('version').textContent = `v${msg.version}`;
@@ -139,8 +140,7 @@ const VERBOSE = /^(\s*)(computing|computed|comparing|compared|quantifying|quanti
 const TOTAL = /^Total computation time: (\d+)ms\.?$/;
 const ERROR = /(: char at \d+$|^File does not exist: |^Undefined token|^Unbalanced|^Metacommands |^No such command|^Invalid command|^Operator .* requires|^operator .* requires|^Mismatch |^Macro does not exist|^Automaton .* does not|^A morphism |^[\w.$]*(Exception|Error)\b)/;
 const FRAME = /^\s+at [\w.$<>/]+\(/;
-const COMMAND_WORDS = 'eval|def|macro|reg|load|ost|exit|quit|cls|clear|combine|morphism|promote|image|inf|split|rsplit|join|test|transduce|reverse|minimize|convert|fixleadzero|fixtrailzero|alphabet|union|intersect|star|concat|rightquo|leftquo|describe|export|help';
-const ECHOED_COMMAND = new RegExp(`^(?:\\[[^\\]]*\\]\\s*)*(?:${COMMAND_WORDS})\\b.*[;:]$`);
+const ECHOED_COMMAND = /^(?:\[[^\]]*\]\s*)*[a-z]\w*(?:\s.*)?(?:;|::?)$/;
 const HELP_TITLE = /^=== (.*) ===$/;
 const RULE = /^=+$/;
 const BIG_STATES = 100000;
@@ -213,7 +213,7 @@ function emitLine(line) {
     addLine(null, '____');
   }
   if (line === '____') { running.pendingRule = true; return; }
-  const cleaned = line.split(HOME_PREFIX).join('');
+  const cleaned = line.split(homePrefix).join('');
   let m;
   if (FRAME.test(line)) { addFrame(line); return; }
   if (ERROR.test(cleaned)) { addLine('error', cleaned.trim()); return; }
