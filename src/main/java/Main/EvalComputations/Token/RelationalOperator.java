@@ -98,35 +98,13 @@ public class RelationalOperator extends Operator {
 
         if ((a instanceof WordExpression && (b instanceof ArithmeticExpression || b instanceof VariableExpression)) ||
                 ((a instanceof ArithmeticExpression || a instanceof VariableExpression) && b instanceof WordExpression)) {
-            /* Compare through the defined outputs: OR over (T[a] = @i & i < b).
-             * An undefined word value must not satisfy the comparison.
-             */
-            WordExpression word;
-            Expression arithmetic;
-            boolean reverse;
-            if (a instanceof WordExpression) {
-                word = (WordExpression) a;
-                arithmetic = b;
-                reverse = false;
-            } else {
-                word = (WordExpression) b;
-                arithmetic = a;
-                reverse = true;
-            }
+            boolean reverse = b instanceof WordExpression;
+            WordExpression word = (WordExpression) (reverse ? b : a);
+            Expression arithmetic = reverse ? a : b;
 
-            Automaton M = new Automaton(false);
-            for (int o : word.wordAutomaton.fa.getO()) {
-                Automaton N = word.wordAutomaton.clone();
-                WordAutomaton.compareWordAutomaton(N, o, Ops.EQUAL);
-                Automaton C;
-                if (reverse) {
-                    C = ns.comparison(arithmetic.identifier, o, opp);
-                } else {
-                    C = ns.comparison(o, arithmetic.identifier, opp);
-                }
-                N = AutomatonLogicalOps.and(N, C);
-                M = AutomatonLogicalOps.or(M, N, LogicalOperator.OR);
-            }
+            Automaton M = WordAutomaton.outputRelation(word.wordAutomaton, o ->
+                reverse ? ns.comparison(arithmetic.identifier, o, opp)
+                        : ns.comparison(o, arithmetic.identifier, opp));
             M = AutomatonLogicalOps.and(M, word.M);
             AutomatonQuantification.quantify(M, word.identifiersToQuantify);
             M = andThenQuantifyIfArithmetic(arithmetic, M);

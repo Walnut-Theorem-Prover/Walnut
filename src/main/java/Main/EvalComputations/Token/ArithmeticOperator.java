@@ -155,44 +155,22 @@ public class ArithmeticOperator extends Operator {
         String c = getUniqueString();
         Automaton M;
         Logging.logAndPrint( COMPUTING + " " + a + op + b);
-        if (a instanceof WordExpression || (a instanceof ArithmeticExpression || a instanceof VariableExpression) && b instanceof WordExpression) {
-            /* We rewrite T[a] * 5 = z as
-             * (T[a] = @0 => 0 * 5 = z) & (T[a] = @1 => 1 * 5 = z)
-             * With more statements of the form (T[a] = @i => i * 5 = z) for each output i.
-             */
-            WordExpression word;
-            Expression arithmetic;
-            boolean reverse;
-            if (a instanceof WordExpression) {
-                word = (WordExpression) a;
-                arithmetic = b;
-                reverse = false;
-            } else {
-                word = (WordExpression) b;
-                arithmetic = a;
-                reverse = true;
-            }
+        if (a instanceof WordExpression || b instanceof WordExpression) {
+            // Word/word and word/constant cases were handled above.
+            boolean reverse = b instanceof WordExpression;
+            WordExpression word = (WordExpression) (reverse ? b : a);
+            Expression arithmetic = reverse ? a : b;
 
             Logging.indent();
-
-            // OR over outputs o of (word = o & result of applying op to o), so that positions where a
-            // partial word automaton is undefined are rejected (same as RelationalOperator).
-            M = new Automaton(false);
-            for (int o : word.wordAutomaton.fa.getO()) {
-                Automaton N = word.wordAutomaton.clone();
-                WordAutomaton.compareWordAutomaton(N, o, RelationalOperator.Ops.EQUAL);
-                Automaton C;
-                if (o == 0 && opp.equals(Ops.MULT)) {
-                    C = ns.getConstant(0);
-                    C.bind(List.of(c));
-                } else if (reverse) {
-                    C = ns.arithmetic(arithmetic.identifier, o, c, opp);
-                } else {
-                    C = ns.arithmetic(o, arithmetic.identifier, c, opp);
+            M = WordAutomaton.outputRelation(word.wordAutomaton, o -> {
+                if (o == 0 && opp == Ops.MULT) {
+                    Automaton zero = ns.getConstant(0);
+                    zero.bind(List.of(c));
+                    return zero;
                 }
-                N = AutomatonLogicalOps.and(N, C);
-                M = AutomatonLogicalOps.or(M, N, LogicalOperator.OR);
-            }
+                return reverse ? ns.arithmetic(arithmetic.identifier, o, c, opp)
+                               : ns.arithmetic(o, arithmetic.identifier, c, opp);
+            });
             M = AutomatonLogicalOps.and(M, word.M);
             AutomatonQuantification.quantify(M, word.identifiersToQuantify);
             M = andThenQuantifyIfArithmetic(arithmetic, M);

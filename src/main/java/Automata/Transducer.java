@@ -28,6 +28,7 @@ import java.util.Queue;
 
 import Automata.FA.FA;
 import Main.Logging;
+import Main.UtilityMethods;
 import Main.WalnutException;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -272,9 +273,8 @@ public class Transducer extends Automaton {
         }
 
         // Check that the output alphabet of the automaton is compatible with the input alphabet of the transducer.
-        IntList O = M.fa.getO();
-        for (int i = 0; i < O.size(); i++) {
-            int encoded = richAlphabet.encode(List.of(O.getInt(i)));
+        for (int output : UtilityMethods.removeDuplicates(M.fa.getO())) {
+            int encoded = richAlphabet.encode(List.of(output));
             if (fa.getT().getNfaStateDests(0, encoded) == null) {
                 throw new WalnutException("Output alphabet of automaton must be compatible with the transducer input alphabet");
             }

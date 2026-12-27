@@ -2,6 +2,7 @@ package Automata;
 
 import Automata.FA.ProductStrategies;
 import Main.EvalComputations.Token.ArithmeticOperator;
+import Main.EvalComputations.Token.LogicalOperator;
 import Main.EvalComputations.Token.RelationalOperator;
 import Main.Logging;
 import Main.UtilityMethods;
@@ -11,6 +12,7 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 
 import java.util.*;
+import java.util.function.IntFunction;
 
 import static Main.Logging.*;
 
@@ -19,6 +21,21 @@ import static Main.Logging.*;
  * Eventually this should be strong-typed.
  */
 public class WordAutomaton {
+  /**
+   * Build R(wordA[n], x) as the union of (wordA[n] = o) AND R(o, x).
+   * One equality test covers every state emitting o. Undefined inputs satisfy no branch.
+   */
+  public static AutomatonDFA outputRelation(Automaton wordA, IntFunction<Automaton> relation) {
+      AutomatonDFA result = new AutomatonDFA(false);
+      for (int output : UtilityMethods.removeDuplicates(wordA.fa.getO())) {
+          Automaton part = wordA.clone();
+          compareWordAutomaton(part, output, RelationalOperator.Ops.EQUAL);
+          part = AutomatonLogicalOps.and(part, relation.apply(output));
+          result = AutomatonLogicalOps.or(result, part, LogicalOperator.OR);
+      }
+      return result;
+  }
+
   /**
    * The operator can be one of "<" ">" "=" "!=" "<=" ">=".
    * For example if operator = "<" then this method changes the word A
@@ -30,9 +47,13 @@ public class WordAutomaton {
       long timeBefore = System.currentTimeMillis();
       logMessage(COMPARING + " (" + opStr + ") against " + o + ":" + wordA.fa.getQ() + " states");
       Logging.indent();
-      IntList wordAOutput = wordA.getFa().getO();
-      for (int p = 0; p < wordA.fa.getQ(); p++) {
-          wordA.fa.setOutputIfEqual(p, RelationalOperator.compare(operator, wordAOutput.getInt(p), o));
+      if (operator == RelationalOperator.Ops.EQUAL) {
+          wordA.fa.setOutputIfEqual(o);
+      } else {
+          IntList wordAOutput = wordA.getFa().getO();
+          for (int p = 0; p < wordA.fa.getQ(); p++) {
+              wordA.fa.setOutputIfEqual(p, RelationalOperator.compare(operator, wordAOutput.getInt(p), o));
+          }
       }
       // As of now, this is *not* a word automaton
       wordA.determinizeAndMinimize();
