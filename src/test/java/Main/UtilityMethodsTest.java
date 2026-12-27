@@ -1,5 +1,6 @@
 package Main;
 
+import it.unimi.dsi.fastutil.ints.IntList;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -14,8 +15,15 @@ public class UtilityMethodsTest {
   void testRemoveDuplicates() {
     // L = [1,3,2,1,3] the result is [1,3,2]
     List<Integer> L = new ArrayList<>(List.of(1,3,2,1,3));
-    UtilityMethods.removeDuplicates(L);
-    Assertions.assertEquals(List.of(1,3,2), L);
+    Assertions.assertEquals(List.of(1,3,2), UtilityMethods.removeDuplicates(L));
+    Assertions.assertEquals(List.of(1,3,2,1,3), L);
+    IntList outputs = IntList.of(-3, 0, -3, 1024, 0);
+    Assertions.assertEquals(IntList.of(-3, 0, 1024), UtilityMethods.removeDuplicates(outputs));
+    for (List<Integer> input : List.of(List.<Integer>of(), List.of(1), List.of(3, 1))) {
+      IntList result = UtilityMethods.removeDuplicates(input);
+      Assertions.assertEquals(input, result);
+      Assertions.assertNotSame(input, result);
+    }
   }
 
   @Test

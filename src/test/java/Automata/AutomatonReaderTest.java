@@ -6,6 +6,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.StringReader;
+import java.util.List;
+
 public class AutomatonReaderTest {
   private Automaton A;
 
@@ -13,6 +18,15 @@ public class AutomatonReaderTest {
   void setUp() {
     Session.setPathsAndNamesIntegrationTests();
       A = new Automaton();
+  }
+
+  @Test
+  void duplicateSymbolsInAlphabetHeader() throws IOException {
+    try (BufferedReader input = new BufferedReader(new StringReader("{2,0,2,1} {1,1,0}"))) {
+      AutomatonReader.firstParse(A, "header", input, 0, null);
+    }
+    Assertions.assertEquals(List.of(List.of(2, 0, 1), List.of(1, 0)), A.richAlphabet.getA());
+    Assertions.assertEquals(6, A.getAlphabetSize());
   }
 
   @Test

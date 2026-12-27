@@ -58,8 +58,6 @@ public class Alphabet {
     while (m.find()) {
       L.add(UtilityMethods.parseInt(m.group()));
     }
-    UtilityMethods.removeDuplicates(L);
-
-    return L;
+    return UtilityMethods.removeDuplicates(L);
   }
 }

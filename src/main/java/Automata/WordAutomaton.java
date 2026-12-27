@@ -215,8 +215,7 @@ public class WordAutomaton {
    * then recombining. It follows that if the uncombined automata are minimal, then the combined automata is also minimal
    */
   public static Automaton minimizeWithOutput(Automaton wordA) {
-      IntList outputs = new IntArrayList(wordA.fa.getO());
-      UtilityMethods.removeDuplicates(outputs);
+      IntList outputs = UtilityMethods.removeDuplicates(wordA.fa.getO());
       List<Automaton> subautomata = uncombine(wordA, outputs);
       for (Automaton subautomaton : subautomata) {
           // These are *not* word automata

@@ -18,6 +18,10 @@
 
 package Main;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+
 import java.io.*;
 import java.math.BigInteger;
 import java.util.*;
@@ -71,13 +75,16 @@ public class UtilityMethods {
     }
 
     /**
-     * For example when L = [1,3,2,1,3] the result is [1,3,2]
+     * Returns the distinct integers in first-occurrence order.
+     * The input must contain only non-null integers (and be non-null).
      */
-    public static <T> void removeDuplicates(List<T> L) {
-        if (L == null || L.size() <= 1) return;
-        Set<T> set = new LinkedHashSet<>(L);
-        L.clear();
-        L.addAll(set);
+    public static IntList removeDuplicates(List<Integer> list) {
+        IntOpenHashSet seen = new IntOpenHashSet();
+        IntList result = new IntArrayList();
+        for (int element : list) {
+            if (seen.add(element)) result.add(element);
+        }
+        return result;
     }
 
     /**

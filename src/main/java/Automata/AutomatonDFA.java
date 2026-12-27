@@ -5,7 +5,6 @@ import Main.Session;
 import Main.UtilityMethods;
 import Main.WalnutException;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static Main.Prover.TXT_EXTENSION;
@@ -48,10 +47,9 @@ public class AutomatonDFA extends Automaton {
   public AutomatonDFA(String regularExpression, List<Integer> alphabet, NumberSystem numSys) {
     this();
     if (alphabet == null || alphabet.isEmpty()) throw new WalnutException("empty alphabet is not accepted");
-    alphabet = new ArrayList<>(alphabet);
     //The alphabet is a set and does not allow repeated elements. However, the user might enter the command
     //reg myreg {1,1,0,0,0} "10*"; and therefore alphabet = [1,1,0,0,0]. So remove duplicates.
-    UtilityMethods.removeDuplicates(alphabet);
+    alphabet = UtilityMethods.removeDuplicates(alphabet);
     this.richAlphabet.getA().add(alphabet);
 
     BricsConverter.convertFromBrics(this.fa, alphabet, regularExpression);

@@ -169,8 +169,8 @@ public class AutomatonReader {
                             "The " + (i + 1) + "th input of type arithmetic of the automaton declared in file " +
                                 address + " requires 0 and 1 in its input alphabet: line " + lineNumber);
                     }
-                    UtilityMethods.removeDuplicates(automaton.richAlphabet.getA().get(i));
                 }
+                automaton.richAlphabet.getA().replaceAll(UtilityMethods::removeDuplicates);
                 automaton.determineAlphabetSize();
                 sawHeader = true;
                 break;
