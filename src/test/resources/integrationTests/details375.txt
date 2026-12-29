@@ -95,21 +95,21 @@ j<i:6 states - 0ms
        computed cross product:59 states - 1ms
        Minimizing: 59 states.
        Minimized:36 states - 0ms.
-      Applying valid representation #0
+      Applying valid representation #1 out of 3
        computing &:36 states - 2 states
         computing cross product:36 states - 2 states
         computed cross product:37 states - 1ms
         Minimizing: 37 states.
         Minimized:37 states - 0ms.
        computed &:37 states - 1ms
-      Applying valid representation #1
+      Applying valid representation #2 out of 3
        computing &:37 states - 2 states
         computing cross product:37 states - 2 states
         computed cross product:39 states - 1ms
         Minimizing: 39 states.
         Minimized:35 states - 1ms.
        computed &:35 states - 2ms
-      Applying valid representation #2
+      Applying valid representation #3 out of 3
        computing &:35 states - 2 states
         computing cross product:35 states - 2 states
         computed cross product:37 states - 0ms
@@ -125,21 +125,21 @@ j<i:6 states - 0ms
         totalized:26 states - 0ms
         Minimizing: 26 states.
         Minimized:26 states - 0ms.
-        Applying valid representation #0
+        Applying valid representation #1 out of 3
          computing &:26 states - 2 states
           computing cross product:26 states - 2 states
           computed cross product:27 states - 1ms
           Minimizing: 27 states.
           Minimized:27 states - 0ms.
          computed &:27 states - 1ms
-        Applying valid representation #1
+        Applying valid representation #2 out of 3
          computing &:27 states - 2 states
           computing cross product:27 states - 2 states
           computed cross product:29 states - 1ms
           Minimizing: 29 states.
           Minimized:29 states - 0ms.
          computed &:29 states - 1ms
-        Applying valid representation #2
+        Applying valid representation #3 out of 3
          computing &:29 states - 2 states
           computing cross product:29 states - 2 states
           computed cross product:25 states - 1ms
@@ -164,14 +164,14 @@ j<i:6 states - 0ms
         totalized:9 states - 0ms
         Minimizing: 9 states.
         Minimized:9 states - 0ms.
-        Applying valid representation #0
+        Applying valid representation #1 out of 2
          computing &:9 states - 2 states
           computing cross product:9 states - 2 states
           computed cross product:11 states - 0ms
           Minimizing: 11 states.
           Minimized:11 states - 0ms.
          computed &:11 states - 1ms
-        Applying valid representation #1
+        Applying valid representation #2 out of 2
          computing &:11 states - 2 states
           computing cross product:11 states - 2 states
           computed cross product:14 states - 0ms

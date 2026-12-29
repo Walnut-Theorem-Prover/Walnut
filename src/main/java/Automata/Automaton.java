@@ -232,12 +232,13 @@ public class Automaton {
     public void applyAllRepresentations() {
         boolean flag = determineRandomLabel();
         Automaton K = this;
-        for (int i = 0; i < richAlphabet.getA().size(); i++) {
+        int aSize = richAlphabet.getA().size();
+        for (int i = 0; i < aSize; i++) {
             NumberSystem ns = getNS().get(i);
             if (ns != null && ns.useAllRepresentations()) {
                 Automaton N = ns.getAllRepresentations();
                 N.bind(List.of(getLabel().get(i)));
-                Logging.logAndPrint("Applying valid representation #" + i);
+                Logging.logAndPrint("Applying valid representation #" + (i+1) + " out of " + aSize);
                 Logging.indent();
                 K = AutomatonLogicalOps.and(K, N);
                 Logging.dedent();
