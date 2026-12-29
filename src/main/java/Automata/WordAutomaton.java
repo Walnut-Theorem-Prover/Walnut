@@ -233,9 +233,17 @@ public class WordAutomaton {
   /**
    * @return A minimized DFA with output recognizing the same language as the current DFA (possibly also with output).
    * We minimize a DFA with output by first uncombining into automata without output, minimizing the uncombined automata, and
-   * then recombining. It follows that if the uncombined automata are minimal, then the combined automata is also minimal
+   * then recombining. It follows that if the uncombined automata are minimal, then the combined automata is also minimal.
+   * Inputs with no output stay that way; combine() would otherwise give them output 0.
    */
   public static Automaton minimizeWithOutput(Automaton wordA) {
+      boolean addedDeadState = false;
+      int deadOutput = 0;
+      if (!wordA.fa.isDeterministicAndTotal()) {
+          wordA = wordA.clone();
+          addedDeadState = wordA.fa.addDistinguishedDeadState();
+          deadOutput = wordA.fa.determineMinOutput();
+      }
       IntList outputs = UtilityMethods.removeDuplicates(wordA.fa.getO());
       List<Automaton> subautomata = uncombine(wordA, outputs);
       for (Automaton subautomaton : subautomata) {
@@ -246,6 +254,10 @@ public class WordAutomaton {
       List<String> label = new ArrayList<>(N.getLabel()); // We keep the old labels, since they are replaced in the combine
       N = AutomatonLogicalOps.combine(N, new LinkedList<>(subautomata), outputs);
       N.setLabel(label);
+      if (addedDeadState) {
+          AutomatonLogicalOps.removeStatesWithOutputRebuild(N.fa, deadOutput);
+          N.forceCanonize();
+      }
       return N;
   }
 
