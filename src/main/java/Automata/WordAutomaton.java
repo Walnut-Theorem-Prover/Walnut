@@ -136,14 +136,8 @@ public class WordAutomaton {
       long timeBefore = System.currentTimeMillis();
       logMessage(REVERSING + ": " + wordA.fa.getQ() + " states");
       Logging.indent();
-      boolean addedDeadState = wordA.fa.addDistinguishedDeadState();
-
-      int minOutput = 0;
-      if (addedDeadState) {
-          // get state with smallest output. all states with this output will be removed.
-          // after transducing, all states with this minimum output will be removed.
-          minOutput = wordA.fa.determineMinOutput();
-      }
+      // After reversing, all states with this output will be removed.
+      OptionalInt deadOutput = wordA.fa.addDistinguishedDeadState();
 
       // need to define states, an initial state, transitions, and outputs.
       Map<Integer, Integer> newInitState = new HashMap<>();
@@ -203,9 +197,9 @@ public class WordAutomaton {
 
       minimizeSelfWithOutput(wordA);
 
-      if (addedDeadState) {
+      if (deadOutput.isPresent()) {
           // note: wordA is deterministic
-          AutomatonLogicalOps.removeStatesWithOutputRebuild(wordA.fa, minOutput);
+          AutomatonLogicalOps.removeStatesWithOutputRebuild(wordA.fa, deadOutput.getAsInt());
           wordA.forceCanonize();
       }
 
@@ -262,19 +256,17 @@ public class WordAutomaton {
    * Inputs with no output stay that way; combine() would otherwise give them output 0.
    */
   public static Automaton minimizeWithOutput(Automaton wordA) {
-      boolean addedDeadState = false;
-      int deadOutput = 0;
+      OptionalInt deadOutput = OptionalInt.empty();
       if (!wordA.fa.isDeterministicAndTotal()) {
           wordA = wordA.clone();
-          addedDeadState = wordA.fa.addDistinguishedDeadState();
-          deadOutput = wordA.fa.determineMinOutput();
+          deadOutput = wordA.fa.addDistinguishedDeadState();
       }
       Automaton result = transformOutputs(wordA, part -> {
           part.determinizeAndMinimize();
           return part;
       });
-      if (addedDeadState) {
-          AutomatonLogicalOps.removeStatesWithOutputRebuild(result.fa, deadOutput);
+      if (deadOutput.isPresent()) {
+          AutomatonLogicalOps.removeStatesWithOutputRebuild(result.fa, deadOutput.getAsInt());
           result.forceCanonize();
       }
       return result;

@@ -302,13 +302,12 @@ public class Transducer extends Automaton {
         }
         else {
             Automaton Mnew = M.clone();
-            Mnew.fa.addDistinguishedDeadState();
+            // The transducer ignores the dead state's output, which M itself never uses.
+            int deadInput = richAlphabet.encode(List.of(Mnew.fa.addDistinguishedDeadState().orElseThrow()));
 
             Transducer Tnew = clone();
-            // The transducer ignores the dead state's output, which M itself never uses.
-            int deadInput = richAlphabet.encode(List.of(Mnew.fa.determineMinOutput()));
             // After transducing, all states with this output will be removed, so it must differ from every real output.
-            int deadOutput = sigma.stream().flatMap(m -> m.values().stream()).min(Integer::compare).orElse(0) - 1;
+            int deadOutput = UtilityMethods.unusedInt(sigma.stream().flatMap(m -> m.values().stream()).toList());
 
             for (int q = 0; q < Tnew.fa.getQ(); q++) {
                 IntList newList = new IntArrayList();

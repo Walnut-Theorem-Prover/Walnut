@@ -35,4 +35,15 @@ class TransducerTest {
         Assertions.assertEquals("[4, 0]", C.getFa().getO().toString());
         Assertions.assertEquals("[{0=>[0], 1=>[1]}, {}]", C.getFa().getT().getNfaD().toString());
     }
+
+    @Test
+    void testExtremeOutputs() {
+        Session.setPathsAndNamesIntegrationTests();
+        // F is undefined on invalid representations, so its dead state needs an output other than these two.
+        Automaton M = new Automaton(Session.getReadFileForWordsLibrary("F.txt"));
+        Transducer T = new Transducer(Session.getAddressForUnitTestResources() + "transducerExtremes.txt");
+        Automaton C = T.transduceNonDeterministic(M);
+        Assertions.assertEquals("[-2147483648, 2147483647]", C.getFa().getO().toString());
+        Assertions.assertEquals(M.getFa().getT().getNfaD().toString(), C.getFa().getT().getNfaD().toString());
+    }
 }

@@ -21,6 +21,8 @@ public class EvalOutputTest {
   @Test
   void testScalarWordArithmeticOutput() throws IOException {
     assertPrinted("eval \"T[1]+T[2]\";", "2");
+    // F is undefined on invalid representations, so its dead state needs an output other than this one.
+    assertPrinted("eval \"0-F[1]-2147483647\";", "-2147483648");
   }
 
   @Test
