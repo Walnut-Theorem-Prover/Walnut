@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.StringReader;
 
 public class ProverTest {
@@ -25,6 +26,17 @@ public class ProverTest {
     Session.setPathsAndNamesIntegrationTests();
     Assertions.assertThrows(WalnutException.class, () -> Prover.testCommand("test diffbyone"));
     Assertions.assertTrue(Prover.testCommand("test diffbyone 1"));
+  }
+
+  @Test
+  void testTransduceOrdinaryAutomaton() throws IOException {
+    Session.setPathsAndNamesIntegrationTests();
+    Prover p = new Prover();
+    // n=3 has no transitions out of its accepting state; those inputs are rejected, so they count as 0.
+    p.dispatchForIntegrationTest("def is_three \"n=3\";", "def");
+    p.dispatchForIntegrationTest("transduce sum_three RUNSUM2 $is_three;", "transduce");
+    p.dispatchForIntegrationTest("eval n=0..7 \"sum_three[n]\";", "eval");
+    Assertions.assertTrue(Logging.getCommandLog().contains("0 0 0 1 1 1 1 1"), Logging.getCommandLog());
   }
 
   @Test

@@ -304,21 +304,22 @@ public class Transducer extends Automaton {
             Automaton Mnew = M.clone();
             Mnew.fa.addDistinguishedDeadState();
 
-            // after transducing, all states with this minimum output will be removed.
-            int minOutput = Mnew.fa.determineMinOutput();
-
             Transducer Tnew = clone();
+            // The transducer ignores the dead state's output, which M itself never uses.
+            int deadInput = richAlphabet.encode(List.of(Mnew.fa.determineMinOutput()));
+            // After transducing, all states with this output will be removed, so it must differ from every real output.
+            int deadOutput = sigma.stream().flatMap(m -> m.values().stream()).min(Integer::compare).orElse(0) - 1;
 
             for (int q = 0; q < Tnew.fa.getQ(); q++) {
                 IntList newList = new IntArrayList();
                 newList.add(q);
-                Tnew.fa.getT().setNfaDTransition(q, minOutput, newList);
-                Tnew.sigma.get(q).put(minOutput, minOutput);
+                Tnew.fa.getT().setNfaDTransition(q, deadInput, newList);
+                Tnew.sigma.get(q).put(deadInput, deadOutput);
             }
 
             N = Tnew.transduceMsdDeterministic(Mnew);
 
-            AutomatonLogicalOps.removeStatesWithOutputRebuild(N.fa, minOutput);
+            AutomatonLogicalOps.removeStatesWithOutputRebuild(N.fa, deadOutput);
             N.forceCanonize();
         }
 

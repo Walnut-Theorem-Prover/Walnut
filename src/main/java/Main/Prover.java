@@ -22,6 +22,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.LinkedList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -29,6 +30,7 @@ import Automata.*;
 import Automata.Morphism;
 import Main.Aal.Aal;
 import Main.Commands.*;
+import it.unimi.dsi.fastutil.ints.IntList;
 
 /**
  * This class contains the main method. It is responsible to get a command from user
@@ -701,6 +703,10 @@ public class Prover {
     String inFileName = m.group(GROUP_TRANSDUCE_OLD_NAME) + TXT_EXTENSION;
     boolean isDFAO = !(m.group(GROUP_TRANSDUCE_DOLLAR_SIGN).equals("$"));
     Automaton M = new Automaton(ProverHelper.determineInLibrary(isDFAO, inFileName));
+    if (!isDFAO) {
+      // A missing transition means "reject" here, but "no output" to the transducer. Make it output 0.
+      M = AutomatonLogicalOps.combine(M, new LinkedList<>(), IntList.of(1));
+    }
 
     Automaton C = T.transduceNonDeterministic(M);
     C.writeAutomata(s, Session.getWriteAddressForWordsLibrary(), m.group(GROUP_TRANSDUCE_NEW_NAME), true);
