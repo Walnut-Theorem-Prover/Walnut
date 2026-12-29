@@ -1,5 +1,8 @@
 package Main;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,6 +11,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.io.TempDir;
 
 public class PredicateTest {
 	private static final String PRED_NAME = "my_macro";
@@ -42,6 +46,18 @@ public class PredicateTest {
 		Assertions.assertEquals("i:1:+_msd_2:T:j:T2", new Predicate(".T2[T[i+1]] [j]").toString());
 		Assertions.assertEquals("n:n:T:n:T:=_msd_2:A", new Predicate("A n T[n]=T[n]").toString());
 		Assertions.assertThrows(WalnutException.class, () -> new Predicate("T2[i][ ]"));
+	}
+
+	@Test
+	void wordNamesStartingWithQuantifiers(@TempDir Path session) throws IOException {
+		Session.setPathsAndNames(session + "/", Session.getAddressForIntegrationTestResults() + "Global/", false);
+		Path word = Path.of(Session.getReadFileForWordsLibrary("T.txt"));
+		for (String name : List.of("A", "Even", "Index")) {
+			Files.copy(word, Path.of(Session.getWriteAddressForWordsLibrary(), name + ".txt"));
+			char quantifier = name.charAt(0);
+			Predicate p = new Predicate(quantifier + "n " + name + "[n]=." + name + "[n]");
+			Assertions.assertEquals("n:n:" + name + ":n:" + name + ":=_msd_2:" + quantifier, p.toString());
+		}
 	}
 
 	@Test

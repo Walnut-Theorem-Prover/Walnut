@@ -3,7 +3,6 @@ package Main.Commands;
 import Automata.*;
 import Main.*;
 import Main.EvalComputations.Token.ArithmeticOperator;
-import it.unimi.dsi.fastutil.ints.IntList;
 
 import java.io.File;
 import java.util.*;
@@ -47,13 +46,7 @@ public class Split {
       throw new WalnutException("Cannot split without inputs.");
     }
 
-    IntList outputs = UtilityMethods.removeDuplicates(M.fa.getO());
-    List<Automaton> subautomata = WordAutomaton.uncombine(M, outputs);
-
-    subautomata.replaceAll(automaton -> processSplit(automaton, plusMinusInputs, isReverse));
-
-    Automaton N = subautomata.remove(0);
-    N = AutomatonLogicalOps.combine(N, new LinkedList<>(subautomata), outputs);
+    Automaton N = WordAutomaton.transformOutputs(M, part -> processSplit(part, plusMinusInputs, isReverse));
 
     N.writeAutomata(s, ProverHelper.determineOutLibrary(isDFAO), name, isDFAO);
     return new TestCase(N);

@@ -13,6 +13,7 @@ import it.unimi.dsi.fastutil.ints.IntList;
 
 import java.util.*;
 import java.util.function.IntFunction;
+import java.util.function.UnaryOperator;
 
 import static Main.Logging.*;
 
@@ -214,6 +215,16 @@ public class WordAutomaton {
   }
 
   /**
+   * Return a copy accepting precisely the inputs on which wordA has this output.
+   * Callers projecting one output at a time can avoid holding all the copies at once.
+   */
+  public static Automaton uncombine(Automaton wordA, int output) {
+      Automaton M = wordA.clone();
+      M.fa.setOutputIfEqual(output);
+      return M;
+  }
+
+  /**
    * @param outputs A list of integers, indicating which uncombined automata and in what order to return.
    * @return A list of non-word automata, each corresponding to the list of outputs.
    * For the sake of an example, suppose that outputs is [0,1,2], then we return the list of automaton without output
@@ -222,18 +233,32 @@ public class WordAutomaton {
   public static List<Automaton> uncombine(Automaton wordA, List<Integer> outputs) {
       List<Automaton> automata = new ArrayList<>(outputs.size());
       for (Integer output : outputs) {
-          Automaton M = wordA.clone();
-          M.fa.setOutputIfEqual(output);
-          // M is *not* a word automaton
-          automata.add(M);
+          automata.add(uncombine(wordA, output));
       }
       return automata;
   }
 
   /**
-   * @return A minimized DFA with output recognizing the same language as the current DFA (possibly also with output).
-   * We minimize a DFA with output by first uncombining into automata without output, minimizing the uncombined automata, and
-   * then recombining. It follows that if the uncombined automata are minimal, then the combined automata is also minimal.
+   * Transform the language of each distinct output and recombine using the original values.
+   * The operation receives a fresh copy and may modify it or return a replacement.
+   * All transformed automata must have the same input tracks in the same order.
+   */
+  public static Automaton transformOutputs(Automaton wordA, UnaryOperator<Automaton> transform) {
+      IntList outputs = UtilityMethods.removeDuplicates(wordA.fa.getO());
+      Queue<Automaton> parts = new ArrayDeque<>(outputs.size());
+      // Transform each copy immediately, since the result can be much smaller.
+      for (int output : outputs) {
+          parts.add(transform.apply(uncombine(wordA, output)));
+      }
+      Automaton first = parts.remove();
+      Automaton result = AutomatonLogicalOps.combine(first, parts, outputs);
+      // combine uses temporary labels. Projection may have changed the original inputs.
+      result.setLabel(first.getLabel());
+      return result;
+  }
+
+  /**
+   * Minimize a DFAO by minimizing the language of each output separately.
    * Inputs with no output stay that way; combine() would otherwise give them output 0.
    */
   public static Automaton minimizeWithOutput(Automaton wordA) {
@@ -244,21 +269,15 @@ public class WordAutomaton {
           addedDeadState = wordA.fa.addDistinguishedDeadState();
           deadOutput = wordA.fa.determineMinOutput();
       }
-      IntList outputs = UtilityMethods.removeDuplicates(wordA.fa.getO());
-      List<Automaton> subautomata = uncombine(wordA, outputs);
-      for (Automaton subautomaton : subautomata) {
-          // These are *not* word automata
-          subautomaton.determinizeAndMinimize();
-      }
-      Automaton N = subautomata.remove(0);
-      List<String> label = new ArrayList<>(N.getLabel()); // We keep the old labels, since they are replaced in the combine
-      N = AutomatonLogicalOps.combine(N, new LinkedList<>(subautomata), outputs);
-      N.setLabel(label);
+      Automaton result = transformOutputs(wordA, part -> {
+          part.determinizeAndMinimize();
+          return part;
+      });
       if (addedDeadState) {
-          AutomatonLogicalOps.removeStatesWithOutputRebuild(N.fa, deadOutput);
-          N.forceCanonize();
+          AutomatonLogicalOps.removeStatesWithOutputRebuild(result.fa, deadOutput);
+          result.forceCanonize();
       }
-      return N;
+      return result;
   }
 
   public static void minimizeSelfWithOutput(Automaton wordA) {

@@ -2,6 +2,7 @@ package Main;
 
 import Automata.Automaton;
 import Automata.NumberSystem;
+import Automata.WordAutomaton;
 import Main.Commands.EvalDef;
 import Main.EvalComputations.Expressions.Expression;
 import Main.EvalComputations.Expressions.VariableExpression;
@@ -47,6 +48,25 @@ class WordOutputTest {
       assertEquals(List.of(0, 1), outputs, op.toString());
       assertEquals(List.of(0, 0, 1, 1), rs.fa.getO());
     }
+  }
+
+  @Test
+  void transformOutputsVisitsEachValueOnceAndKeepsTransformedLabels() {
+    Session.setPathsAndNamesIntegrationTests();
+    Automaton rs = new Automaton(Session.getReadFileForWordsLibrary("RS.txt"));
+    rs.bind(List.of("n"));
+    List<List<Integer>> masks = new ArrayList<>();
+    Automaton result = WordAutomaton.transformOutputs(rs, part -> {
+      masks.add(List.copyOf(part.fa.getO()));
+      part.bind(List.of("m"));
+      return part;
+    });
+
+    assertEquals(List.of(List.of(1, 1, 0, 0), List.of(0, 0, 1, 1)), masks);
+    assertEquals(List.of("n"), rs.getLabel());
+    assertEquals(List.of(0, 0, 1, 1), rs.fa.getO());
+    assertEquals(List.of("m"), result.getLabel());
+    assertTrue(EqualityUtils.faEqual(rs.fa, result.fa));
   }
 
   @Test

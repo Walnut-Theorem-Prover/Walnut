@@ -1,0 +1,12 @@
+defword defwordAffineFibonacci "F[2*n+5]";
+defword defwordThueMorsePlusRudinShapiro "T[n] + RS[n]";
+defword defwordScaledThueMorse "2*T[n] + 3";
+
+def defwordEven "E k n=2*k";
+defword defwordParityChoice "$defwordEven(n) * T[n] + (~$defwordEven(n)) * RS[n]";
+
+def defwordMultipleOfThree "E k n=3*k";
+defword defwordThreeWayChoice
+  "$defwordEven(n) * T[n]
+   + (~$defwordEven(n)) * $defwordMultipleOfThree(n) * RS[n]
+   + (~$defwordEven(n)) * (~$defwordMultipleOfThree(n)) * PD[n]";

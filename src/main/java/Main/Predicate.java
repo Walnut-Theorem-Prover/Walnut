@@ -78,7 +78,7 @@ public class Predicate {
     private static final String LEFT_BRACKET = "\\[";
     private static final String RELATIONAL_OPERATORS = "(>=|<=|<|>|=|!=)"; // Relational operators
     private static final String ARITHMETIC_OPERATORS = "([_/*+\\-])"; // Arithmetic operators
-    private static final String LOGICAL_OPERATORS = "(?<!\\.)(`|\\^|\\&|\\~|\\||=>|<=>|E|A|I|\\u02DC|\\u0303)";
+    private static final String LOGICAL_OPERATORS = "(`|\\^|\\&|\\~|\\||=>|<=>|E|A|I|\\u02DC|\\u0303)";
     // Matches number systems like msd_5, lsd_fib, msd5, lsd, or standalone numbers/words like 42, fib
     private static final String NUMBER_SYSTEM =
         "\\?((" +
@@ -86,7 +86,6 @@ public class Predicate {
             "|" + "(\\d+|\\w+)))";       // Matches standalone numbers (e.g., 42) or words (e.g., fib)
 
 
-    // allow automata names that start with A, E, I, for stuff like .AUTOMATON[..] or .EVEN[..], etc.
     static Pattern PATTERN_FOR_LOGICAL_OPERATORS =
         Pattern.compile(ANCHOR + WHITESPACE + LOGICAL_OPERATORS);
     static Pattern PATTERN_FOR_LIST_OF_QUANTIFIED_VARIABLES =
@@ -97,7 +96,6 @@ public class Predicate {
     static Pattern PATTERN_FOR_NUMBER_SYSTEM = Pattern.compile(ANCHOR + WHITESPACE + NUMBER_SYSTEM);
     private static final int R_NUMBER_SYSTEM_TOKEN = 1;
 
-    // In ordinary predicates, the logical operator matcher gets first choice of A, E and I.
     static Pattern PATTERN_FOR_WORD = Pattern.compile(
         ANCHOR + WHITESPACE + "\\.?" + Prover.RE_WORD_OF_CMD_NO_SPC + WHITESPACE + LEFT_BRACKET);
     static Pattern PATTERN_FOR_FUNCTION = Pattern.compile(ANCHOR + WHITESPACE + "\\$" + ALPHANUMERIC + WHITESPACE + LEFT_PAREN);
@@ -190,8 +188,12 @@ public class Predicate {
         boolean lastTokenWasOperator = true;
         while (index < predicate.length()) {
             String currentNumberSystem = numberSystemOrDefault(explicitNumberSystem);
-            // In defword, A[n] is a word and A n ... is a quantifier.
-            if (matchAt(MATCHER_FOR_LOGICAL_OPERATORS, index) && !(defWord && matchAt(MATCHER_FOR_WORD, index))) {
+            // The opening bracket distinguishes a word like A[n] from a quantifier like A n.
+            if (matchAt(MATCHER_FOR_WORD, index)) {
+                if (!lastTokenWasOperator) throw WalnutException.operatorMissing(realStartingPosition + index);
+                lastTokenWasOperator = false;
+                index = putWord(explicitNumberSystem);
+            } else if (matchAt(MATCHER_FOR_LOGICAL_OPERATORS, index)) {
                 lastTokenWasOperator = true;
                 Matcher matcher = MATCHER_FOR_LOGICAL_OPERATORS;
                 final String opStr = matcher.group(1);
@@ -223,10 +225,6 @@ public class Predicate {
                 op = new ArithmeticOperator(realStartingPosition + matcher.start(1), matcher.group(1), ns);
                 op.put(postOrder, operatorStack);
                 index = matcher.end();
-            } else if (matchAt(MATCHER_FOR_WORD, index)) {
-                if (!lastTokenWasOperator) throw WalnutException.operatorMissing(realStartingPosition + index);
-                lastTokenWasOperator = false;
-                index = putWord(explicitNumberSystem);
             } else if (matchAt(MATCHER_FOR_FUNCTION, index)) {
                 if (!lastTokenWasOperator) throw WalnutException.operatorMissing(realStartingPosition + index);
                 lastTokenWasOperator = false;
