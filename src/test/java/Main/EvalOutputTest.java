@@ -82,6 +82,16 @@ public class EvalOutputTest {
   }
 
   @Test
+  void testNumericResultRejected() {
+    for (String command : new String[]{"eval \"5\";", "eval \"n+1\";", "def \"n\";"}) {
+      WalnutException error = Assertions.assertThrows(
+          WalnutException.class,
+          () -> new Prover().dispatchForIntegrationTest(command, command));
+      Assertions.assertTrue(error.getMessage().contains("not of type automaton or word"));
+    }
+  }
+
+  @Test
   void testNamedEvalAndDefStillRejectWordResult() {
     for (String command : new String[]{
         "eval invalid_word_result \"F[1]\";",
