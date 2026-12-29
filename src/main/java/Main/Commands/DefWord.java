@@ -12,14 +12,11 @@ import Main.EvalComputations.Expressions.Expression;
 import Main.EvalComputations.Expressions.WordExpression;
 import Main.Session;
 import Main.TestCase;
-import Main.UtilityMethods;
 import Main.WalnutException;
-import it.unimi.dsi.fastutil.ints.IntList;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
@@ -51,18 +48,11 @@ public final class DefWord {
     if (constrained) {
       // W[f(n)] is stored as W[x] with the constraint x=f(n). Quantification is
       // Boolean, so project each output separately and recombine the resulting DFAs.
-      IntList outputs = UtilityMethods.removeDuplicates(word.fa.getO());
-      LinkedList<Automaton> parts = new LinkedList<>();
-      // Build one copy at a time, since the projected DFAs can be much smaller.
-      for (int output : outputs) {
-        Automaton part = WordAutomaton.uncombine(word, output);
+      word = WordAutomaton.transformOutputs(word, part -> {
         part = AutomatonLogicalOps.and(part, w.M);
         AutomatonQuantification.quantify(part, w.identifiersToQuantify);
-        parts.add(part);
-      }
-      Automaton first = parts.remove();
-      word = AutomatonLogicalOps.combine(first, parts, outputs);
-      word.setLabel(first.getLabel());
+        return part;
+      });
     }
 
     // combine canonizes using temporary labels. Rebind so the writer sorts the real inputs.

@@ -13,6 +13,7 @@ import it.unimi.dsi.fastutil.ints.IntList;
 
 import java.util.*;
 import java.util.function.IntFunction;
+import java.util.function.UnaryOperator;
 
 import static Main.Logging.*;
 
@@ -238,22 +239,30 @@ public class WordAutomaton {
   }
 
   /**
-   * @return A minimized DFA with output recognizing the same language as the current DFA (possibly also with output).
-   * We minimize a DFA with output by first uncombining into automata without output, minimizing the uncombined automata, and
-   * then recombining. It follows that if the uncombined automata are minimal, then the combined automata is also minimal
+   * Transform the language of each distinct output and recombine using the original values.
+   * The operation receives a fresh copy and may modify it or return a replacement.
+   * All transformed automata must have the same input tracks in the same order.
    */
-  public static Automaton minimizeWithOutput(Automaton wordA) {
+  public static Automaton transformOutputs(Automaton wordA, UnaryOperator<Automaton> transform) {
       IntList outputs = UtilityMethods.removeDuplicates(wordA.fa.getO());
-      List<Automaton> subautomata = uncombine(wordA, outputs);
-      for (Automaton subautomaton : subautomata) {
-          // These are *not* word automata
-          subautomaton.determinizeAndMinimize();
+      Queue<Automaton> parts = new ArrayDeque<>(outputs.size());
+      // Transform each copy immediately, since the result can be much smaller.
+      for (int output : outputs) {
+          parts.add(transform.apply(uncombine(wordA, output)));
       }
-      Automaton N = subautomata.remove(0);
-      List<String> label = new ArrayList<>(N.getLabel()); // We keep the old labels, since they are replaced in the combine
-      N = AutomatonLogicalOps.combine(N, new LinkedList<>(subautomata), outputs);
-      N.setLabel(label);
-      return N;
+      Automaton first = parts.remove();
+      Automaton result = AutomatonLogicalOps.combine(first, parts, outputs);
+      // combine uses temporary labels. Projection may have changed the original inputs.
+      result.setLabel(first.getLabel());
+      return result;
+  }
+
+  /** Minimize a DFAO by minimizing the language of each output separately. */
+  public static Automaton minimizeWithOutput(Automaton wordA) {
+      return transformOutputs(wordA, part -> {
+          part.determinizeAndMinimize();
+          return part;
+      });
   }
 
   public static void minimizeSelfWithOutput(Automaton wordA) {
