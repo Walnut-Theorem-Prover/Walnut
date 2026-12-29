@@ -1,0 +1,39 @@
+defword <name> "<expression>";
+
+Define a word automaton (DFAO) and save it in the session's Word Automata
+Library and Result directory. The inputs are the free variables in
+lexicographic order. The expression must have at least one free variable
+and yield a word or a predicate.
+
+    defword G "F[2*n+5]";
+
+In defword, index arithmetic defaults to the number system of the
+corresponding word input. For F this is msd_fib. An explicit ?base
+takes precedence. Outside word indices the usual msd_2 default applies.
+Use compatible number systems for occurrences of the same variable.
+
+    defword Sum "T[n]+RS[n]";
+    defword Scaled "2*T[n]+3";
+    defword Pair "2*T[j]+T[i]";
+    eval "Ai,j Pair[i][j]=2*T[j]+T[i]";
+
+A predicate contributes 1 when true and 0 when false. Parenthesize negation
+before multiplying. These commands choose T at even indices and RS at odd ones.
+
+    def even "E k n=2*k";
+    defword Parity "$even(n)";
+    defword X "$even(n)*T[n] + (~$even(n))*RS[n]";
+
+For three cases, exclude each earlier case from the later ones.
+
+    def P "E k n=2*k";
+    def Q "E k n=3*k";
+    defword Y
+      "$P(n)*T[n]
+       + (~$P(n))*$Q(n)*RS[n]
+       + (~$P(n))*(~$Q(n))*PD[n]";
+
+The products are ordinary word arithmetic. All terms must be defined,
+even when multiplied by zero. A missing predicate transition means false.
+A missing word transition on a valid input means the output is undefined.
+For example, T[n-1] is undefined at n=0 in msd_2, so defword rejects it.

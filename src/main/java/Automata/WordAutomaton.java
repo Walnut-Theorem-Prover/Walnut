@@ -214,6 +214,16 @@ public class WordAutomaton {
   }
 
   /**
+   * Return a copy accepting precisely the inputs on which wordA has this output.
+   * Callers projecting one output at a time can avoid holding all the copies at once.
+   */
+  public static Automaton uncombine(Automaton wordA, int output) {
+      Automaton M = wordA.clone();
+      M.fa.setOutputIfEqual(output);
+      return M;
+  }
+
+  /**
    * @param outputs A list of integers, indicating which uncombined automata and in what order to return.
    * @return A list of non-word automata, each corresponding to the list of outputs.
    * For the sake of an example, suppose that outputs is [0,1,2], then we return the list of automaton without output
@@ -222,10 +232,7 @@ public class WordAutomaton {
   public static List<Automaton> uncombine(Automaton wordA, List<Integer> outputs) {
       List<Automaton> automata = new ArrayList<>(outputs.size());
       for (Integer output : outputs) {
-          Automaton M = wordA.clone();
-          M.fa.setOutputIfEqual(output);
-          // M is *not* a word automaton
-          automata.add(M);
+          automata.add(uncombine(wordA, output));
       }
       return automata;
   }

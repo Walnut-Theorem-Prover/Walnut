@@ -85,6 +85,11 @@ public class Prover {
   static int ED_NAME = 2, ED_FREE_VARIABLES = 3, ED_PREDICATE = 4;
   static final Pattern PAT_FOR_eval_def_CMDS = Pattern.compile(RE_FOR_eval_def_CMDS);
 
+  public static final String DEFWORD = "defword";
+  // readBuffer joins stripped lines, so the opening quote may immediately follow the name.
+  static final Pattern PAT_FOR_defword_CMD = Pattern.compile(
+      RE_START + DEFWORD + RE_WORD_OF_CMD + "\\s*\"(.*)\"$", Pattern.DOTALL);
+
   public static final String RE_EVAL_BINDING = RE_IDENTIFIER + "=-?\\d+(?:\\.\\.-?\\d+)?";
   static final String RE_FOR_eval_def_output_CMD =
       RE_START + "(eval|def)((?:\\s+" + RE_EVAL_BINDING + ")+)\\s+\"(.*)\"";
@@ -490,6 +495,11 @@ public class Prover {
       }
       case DEF, EVAL -> {
         return evalDefCommands(s);
+      }
+      case DEFWORD -> {
+        Matcher m = ProverHelper.matchOrFail(PAT_FOR_defword_CMD, s, DEFWORD);
+        currentEvalName = m.group(1);
+        return DefWord.defWordCommand(currentEvalName, m.group(2));
       }
       case DESCRIBE -> {
         return describeCommand(s);

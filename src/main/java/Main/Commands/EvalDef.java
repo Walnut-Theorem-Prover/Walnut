@@ -31,6 +31,7 @@ import Main.*;
 import Main.EvalComputations.Expressions.AutomatonExpression;
 import Main.EvalComputations.Expressions.Expression;
 import Main.EvalComputations.Expressions.WordExpression;
+import Main.EvalComputations.Token.ArithmeticOperator;
 import Main.EvalComputations.Token.Token;
 
 import static Main.Prover.RE_IDENTIFIER;
@@ -120,6 +121,12 @@ public class EvalDef {
     return evaluator.result.M;
   }
 
+  static Expression evaluateWord(String expression) {
+    EvalDef evaluator = new EvalDef();
+    evaluator.compute(Predicate.forDefWord(expression), true);
+    return evaluator.result;
+  }
+
   public static Automaton getImageEval(String predicateStr, boolean printFlag) {
     Predicate p = new Predicate(predicateStr);
     // image is a final-result operation; do not preserve per-intermediate def logging.
@@ -145,6 +152,11 @@ public class EvalDef {
     for (Token t : postOrder) {
       try {
         long timeBefore = System.currentTimeMillis();
+        // Only defword treats predicates as numbers, and only at an arithmetic operator.
+        // Logical operators (including ~) must still receive ordinary predicates.
+        if (predicate.defWord && t instanceof ArithmeticOperator && expressions.size() >= t.getArity()) {
+          DefWord.prepareOperands(expressions.subList(expressions.size() - t.getArity(), expressions.size()));
+        }
         t.act(expressions);
         long timeAfter = System.currentTimeMillis();
         Expression nextExpression = expressions.peek();
