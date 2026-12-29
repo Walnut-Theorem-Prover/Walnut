@@ -1,12 +1,17 @@
 package Automata.FA;
 
 import Main.EqualityUtils;
-import Main.WalnutException;
+import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
 import net.automatalib.alphabet.impl.Alphabets;
 import net.automatalib.automaton.fsa.impl.CompactNFA;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 public class FATest {
   @Test
@@ -148,16 +153,20 @@ public class FATest {
   }
 
   @Test
-  void testDetermineMinOutput() {
-    FA fa = new FA();
-    Assertions.assertThrows(WalnutException.class, fa::determineMinOutput);
+  void testAddDistinguishedDeadState() {
+    for (int[] outputs : new int[][]{{0, 1}, {-3, 5}, {Integer.MIN_VALUE, Integer.MAX_VALUE}}) {
+      FA fa = new FA();
+      fa.setAlphabetSize(1);
+      List<Int2ObjectRBTreeMap<IntList>> transitions = new ArrayList<>();
+      transitions.add(new Int2ObjectRBTreeMap<>(Map.of(0, IntList.of(1))));
+      transitions.add(new Int2ObjectRBTreeMap<>()); // State 1 needs the dead state.
+      fa.setFields(2, new IntArrayList(outputs), transitions);
 
-    fa.addOutput(false);
-    fa.addOutput(false);
-    Assertions.assertEquals(0, fa.determineMinOutput());
-
-    fa = new FA();
-    fa.addOutput(true);
-    Assertions.assertEquals(1, fa.determineMinOutput());
+      int deadOutput = fa.addDistinguishedDeadState().orElseThrow();
+      Assertions.assertEquals(List.of(outputs[0], outputs[1], deadOutput), fa.getO());
+      Assertions.assertNotEquals(outputs[0], deadOutput);
+      Assertions.assertNotEquals(outputs[1], deadOutput);
+      Assertions.assertTrue(fa.addDistinguishedDeadState().isEmpty());
+    }
   }
 }

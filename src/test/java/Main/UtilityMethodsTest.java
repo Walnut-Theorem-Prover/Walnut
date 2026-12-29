@@ -27,6 +27,17 @@ public class UtilityMethodsTest {
   }
 
   @Test
+  void testUnusedInt() {
+    Assertions.assertEquals(0, UtilityMethods.unusedInt(List.of()));
+    Assertions.assertEquals(-1, UtilityMethods.unusedInt(List.of(1, 0, 1)));
+    Assertions.assertEquals(4, UtilityMethods.unusedInt(List.of(5, 9)));
+    int min = Integer.MIN_VALUE, max = Integer.MAX_VALUE;
+    Assertions.assertEquals(min, UtilityMethods.unusedInt(List.of(min + 1, max)));
+    Assertions.assertEquals(max, UtilityMethods.unusedInt(List.of(0, min)));
+    Assertions.assertEquals(max - 2, UtilityMethods.unusedInt(List.of(min, max, max - 1, max - 3)));
+  }
+
+  @Test
   void testCommonRoot() {
     Assertions.assertEquals(2, UtilityMethods.commonRoot(4, 2));
     Assertions.assertEquals(NO_COMMON_ROOT, UtilityMethods.commonRoot(1, 2));

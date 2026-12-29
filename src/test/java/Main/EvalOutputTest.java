@@ -21,6 +21,8 @@ public class EvalOutputTest {
   @Test
   void testScalarWordArithmeticOutput() throws IOException {
     assertPrinted("eval \"T[1]+T[2]\";", "2");
+    // F is undefined on invalid representations, so its dead state needs an output other than this one.
+    assertPrinted("eval \"0-F[1]-2147483647\";", "-2147483648");
   }
 
   @Test
@@ -79,6 +81,16 @@ public class EvalOutputTest {
         () -> new Prover().dispatchForIntegrationTest(
             "def i=1..2 \"multi_eval_output[i][j][1]\";", "missing eval/def binding"));
     Assertions.assertTrue(error.getMessage().contains("Missing eval/def binding for free variable j"));
+  }
+
+  @Test
+  void testNumericResultRejected() {
+    for (String command : new String[]{"eval \"5\";", "eval \"n+1\";", "def \"n\";"}) {
+      WalnutException error = Assertions.assertThrows(
+          WalnutException.class,
+          () -> new Prover().dispatchForIntegrationTest(command, command));
+      Assertions.assertTrue(error.getMessage().contains("not of type automaton or word"));
+    }
   }
 
   @Test

@@ -75,6 +75,19 @@ public class UtilityMethods {
     }
 
     /**
+     * Returns an integer that is not in the given values: one less than their minimum,
+     * or the largest unused integer if the minimum is Integer.MIN_VALUE.
+     */
+    public static int unusedInt(Collection<Integer> values) {
+        Set<Integer> used = new IntOpenHashSet(values);
+        int unused = used.isEmpty() ? 0 : Collections.min(used) - 1; // may wrap around to Integer.MAX_VALUE
+        while (used.contains(unused)) {
+            unused--;
+        }
+        return unused;
+    }
+
+    /**
      * Returns the distinct integers in first-occurrence order.
      * The input must contain only non-null integers (and be non-null).
      */

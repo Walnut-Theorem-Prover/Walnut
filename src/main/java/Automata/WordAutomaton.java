@@ -136,14 +136,8 @@ public class WordAutomaton {
       long timeBefore = System.currentTimeMillis();
       logMessage(REVERSING + ": " + wordA.fa.getQ() + " states");
       Logging.indent();
-      boolean addedDeadState = wordA.fa.addDistinguishedDeadState();
-
-      int minOutput = 0;
-      if (addedDeadState) {
-          // get state with smallest output. all states with this output will be removed.
-          // after transducing, all states with this minimum output will be removed.
-          minOutput = wordA.fa.determineMinOutput();
-      }
+      // After reversing, all states with this output will be removed.
+      OptionalInt deadOutput = wordA.fa.addDistinguishedDeadState();
 
       // need to define states, an initial state, transitions, and outputs.
       Map<Integer, Integer> newInitState = new HashMap<>();
@@ -203,9 +197,9 @@ public class WordAutomaton {
 
       minimizeSelfWithOutput(wordA);
 
-      if (addedDeadState) {
+      if (deadOutput.isPresent()) {
           // note: wordA is deterministic
-          AutomatonLogicalOps.removeStatesWithOutputRebuild(wordA.fa, minOutput);
+          AutomatonLogicalOps.removeStatesWithOutputRebuild(wordA.fa, deadOutput.getAsInt());
           wordA.forceCanonize();
       }
 
@@ -257,12 +251,30 @@ public class WordAutomaton {
       return result;
   }
 
-  /** Minimize a DFAO by minimizing the language of each output separately. */
+  /**
+   * Minimize a DFAO by minimizing the language of each output separately.
+   * Inputs with no output stay that way.
+   */
   public static Automaton minimizeWithOutput(Automaton wordA) {
-      return transformOutputs(wordA, part -> {
+      OptionalInt deadOutput = OptionalInt.empty();
+      if (!wordA.fa.isDeterministicAndTotal()) {
+          // A missing transition means the word is undefined there. transformOutputs() would give those
+          // inputs output 0, as if the word had that value. Send them to a state with an unused output
+          // instead, so that they can be told apart from real outputs below.
+          wordA = wordA.clone();
+          deadOutput = wordA.fa.addDistinguishedDeadState();
+      }
+      Automaton result = transformOutputs(wordA, part -> {
           part.determinizeAndMinimize();
           return part;
       });
+      if (deadOutput.isPresent()) {
+          // The unused output is not a real value of the word. Remove the transitions to its state, so that
+          // those inputs are undefined again.
+          AutomatonLogicalOps.removeStatesWithOutputRebuild(result.fa, deadOutput.getAsInt());
+          result.forceCanonize();
+      }
+      return result;
   }
 
   public static void minimizeSelfWithOutput(Automaton wordA) {

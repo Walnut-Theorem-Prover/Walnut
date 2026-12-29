@@ -35,6 +35,19 @@ class WordAutomatonReversalTest {
   }
 
   @Test
+  void testReversalKeepsSmallestOutput() {
+    Session.setPathsAndNamesIntegrationTests();
+    // F is undefined on invalid representations, so its dead state needs an output other than these two.
+    Automaton original = new Automaton(Session.getReadFileForWordsLibrary("F.txt"));
+    original.fa.getO().set(0, Integer.MAX_VALUE);
+    original.fa.getO().set(1, Integer.MIN_VALUE);
+    Automaton reversed = original.clone();
+    WordAutomaton.reverseWithOutput(reversed, true);
+    WordAutomaton.reverseWithOutput(reversed, true);
+    assertOutputLanguagesEqual(original, reversed, false);
+  }
+
+  @Test
   void testReversalAndDoubleReversalWithNonzeroInitialState() {
     // This three-state DFAO starts in state 2 and outputs 7 on the empty word.
     // On nonempty inputs, the output is 3 or 5 according to the last digit.

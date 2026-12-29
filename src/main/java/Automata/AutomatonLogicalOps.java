@@ -435,11 +435,11 @@ public class AutomatonLogicalOps {
      * Deletes all states whose output equals the given value, remaps remaining states, and preserves only transitions among kept states.
      * @param fa - deterministic FA
      */
-    static void removeStatesWithOutputRebuild(FA fa, int minOutput) {
+    static void removeStatesWithOutputRebuild(FA fa, int output) {
         fa.ensureNfaTransitions();
         Set<Integer> statesToRemove = new HashSet<>();
         for (int q = 0; q < fa.getQ(); q++) {
-            if (fa.getO().getInt(q) == minOutput) {
+            if (fa.getO().getInt(q) == output) {
                 statesToRemove.add(q);
             }
         }

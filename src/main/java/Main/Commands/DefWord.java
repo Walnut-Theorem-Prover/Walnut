@@ -105,9 +105,6 @@ public final class DefWord {
           }
         }
       }
-      // Word arithmetic minimizes by recombining outputs, which fills gaps with 0.
-      // Retain the original domain alongside the constraints on the indices.
-      if (!w.wordAutomaton.fa.isDeterministicAndTotal()) w.M = domain(w);
     }
   }
 }

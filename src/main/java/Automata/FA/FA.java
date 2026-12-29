@@ -17,6 +17,7 @@
  */
 package Automata.FA;
 import Main.Logging;
+import Main.UtilityMethods;
 import Main.WalnutException;
 import it.unimi.dsi.fastutil.ints.*;
 import net.automatalib.alphabet.Alphabet;
@@ -194,31 +195,29 @@ public class FA implements Cloneable {
   }
 
   /**
-   * This method adds a dead state with an output one less than the minimum output number of the word automaton.
+   * This method adds a dead state with an output that no other state has.
    * <p>
-   * Return whether a dead state was even added.
+   * Return that output, or empty if no dead state was needed.
    */
-  public boolean addDistinguishedDeadState() {
+  public OptionalInt addDistinguishedDeadState() {
     ensureNfaTransitions();
     long timeBefore = System.currentTimeMillis();
     logMessage("Adding distinguished dead state: " + getQ() + " states");
     boolean totalized = this.totalizeStates(this.Q);
-    int min;
-    if (totalized) {
-      min = 0;
-    } else {
-      min = determineMinOutput();
-      addSinkState(min - 1, Q);
+    OptionalInt deadOutput = OptionalInt.empty();
+    if (!totalized) {
+      deadOutput = OptionalInt.of(UtilityMethods.unusedInt(O));
+      addSinkState(deadOutput.getAsInt(), Q);
     }
     long timeAfter = System.currentTimeMillis();
     if (Logging.shouldPrintDetails()) {
       String msg = "Already totalized, no distinguished state added: " + getQ() + " states - " + (timeAfter - timeBefore) + "ms";
       if (!totalized) {
-        msg = "Added distinguished dead state with output of " + (min - 1) + ": " + getQ() + " states - " + (timeAfter - timeBefore) + "ms";
+        msg = "Added distinguished dead state with output of " + deadOutput.getAsInt() + ": " + getQ() + " states - " + (timeAfter - timeBefore) + "ms";
       }
       logMessage(msg);
     }
-    return !totalized;
+    return deadOutput;
   }
 
   /**
@@ -445,22 +444,6 @@ public class FA implements Cloneable {
       }
     }
     return true;
-  }
-  /**
-   * Determine minimum output in FA.
-   * @return minimum output
-   */
-  public int determineMinOutput() {
-    if (O.isEmpty()) {
-      throw WalnutException.alphabetIsEmpty();
-    }
-    int minOutput = Integer.MAX_VALUE;
-    for (int i = 0; i < O.size(); i++) {
-      if (O.getInt(i) < minOutput) {
-        minOutput = O.getInt(i);
-      }
-    }
-    return minOutput;
   }
   public void setFields(int newStates, IntList newO, List<Int2ObjectRBTreeMap<IntList>> newD) {
       Q = newStates;
