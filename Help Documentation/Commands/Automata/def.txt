@@ -15,9 +15,10 @@ def less x y "x<y";
 
 writes the automaton "less" and its matrix representations with respect to the free variables x and y.
 
-In previous versions of Walnut, word automata names in eval/def commands could not begin with A, E, or I. This restriction has now been lifted using a new delimiter for word automata: putting "." (without quotation marks) before the name of a word automaton now signals that the following string of characters is the name of the word automaton. If there is a word automaton named AUTOMATON, you can write ".AUTOMATON" (without quotation marks) to refer to it in eval/def commands. For example, the following is now valid:
+In eval and def, the opening bracket distinguishes word names from quantifiers.
+For example, A[n] and .A[n] both refer to the word A. The leading dot is optional.
 
-	def test ".AUTOMATON[n] = @1";
+	def test "A[n] = @1";
 
 There is also a "headless mode" option, if you don't wish to save the automaton. For example,
 
