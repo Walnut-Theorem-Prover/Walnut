@@ -233,6 +233,22 @@ public class Logging {
     }
   }
 
+  /** Logs command output at every verbosity, including shortcut expansions and final results. */
+  public static void log(String message) {
+    logMessage(true, message);
+  }
+
+  /** Logs command-level statistics for ':' and '::'. */
+  public static void logStatistics(String message) {
+    logMessage(Prover.mainProver.printFlag, message);
+  }
+
+  /** Logs intermediate computations and diagnostics only for '::'. */
+  public static void logDetails(String message) {
+    logMessage(Prover.mainProver.printDetails, message);
+  }
+
+
   private static void appendLine(StringBuilder log, String msg) {
     append(log, msg, false);
   }

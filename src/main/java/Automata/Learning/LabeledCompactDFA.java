@@ -149,7 +149,7 @@ public class LabeledCompactDFA {
       }
 
       BigInteger value = BigInteger.ZERO;
-      StringJoiner digits = new StringJoiner(",", "[", "]");
+      if (base <= 0) result.append('[');
       List<Integer> alphabet = richAlphabet.getA().get(track);
       int encoding = richAlphabet.getEncoder().getInt(track);
       for (int i = 0; i < input.length(); i++) {
@@ -159,13 +159,14 @@ public class LabeledCompactDFA {
         if (base > 0) {
           value = value.multiply(BigInteger.valueOf(base)).add(BigInteger.valueOf(digit));
         } else {
-          digits.add(Integer.toString(digit));
+          if (i > 0) result.append(',');
+          result.append(digit);
         }
       }
       if (base > 0) {
         result.append(value);
       } else {
-        result.append(digits);
+        result.append(']');
         if (numberSystem != null) result.append(" (?").append(numberSystem.getName()).append(')');
       }
     }

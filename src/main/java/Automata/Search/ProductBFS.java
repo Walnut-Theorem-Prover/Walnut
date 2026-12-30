@@ -20,6 +20,7 @@ package Automata.Search;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.ints.IntPriorityQueue;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -261,33 +262,20 @@ public final class ProductBFS {
    * for each component DFA.
    */
   private static int[][] projectedSymsByComponent(int[][] symbolMaps, int componentCount) {
-    final IntArrayList[] projectedSymLists = new IntArrayList[componentCount];
+    final IntLinkedOpenHashSet[] projectedSymSets = new IntLinkedOpenHashSet[componentCount];
     for (int componentIndex = 0; componentIndex < componentCount; componentIndex++) {
-      projectedSymLists[componentIndex] = new IntArrayList();
+      projectedSymSets[componentIndex] = new IntLinkedOpenHashSet();
     }
 
     for (int[] projectedSymsForGlobalSym : symbolMaps) {
       for (int componentIndex = 0; componentIndex < componentCount; componentIndex++) {
-        final int projectedLocalSym = projectedSymsForGlobalSym[componentIndex];
-        final IntArrayList symsSeenForComponent = projectedSymLists[componentIndex];
-
-        boolean alreadyPresent = false;
-        for (int symIndex = 0, symCount = symsSeenForComponent.size(); symIndex < symCount; symIndex++) {
-          if (symsSeenForComponent.getInt(symIndex) == projectedLocalSym) {
-            alreadyPresent = true;
-            break;
-          }
-        }
-
-        if (!alreadyPresent) {
-          symsSeenForComponent.add(projectedLocalSym);
-        }
+        projectedSymSets[componentIndex].add(projectedSymsForGlobalSym[componentIndex]);
       }
     }
 
     final int[][] result = new int[componentCount][];
     for (int componentIndex = 0; componentIndex < componentCount; componentIndex++) {
-      result[componentIndex] = projectedSymLists[componentIndex].toIntArray();
+      result[componentIndex] = projectedSymSets[componentIndex].toIntArray();
     }
     return result;
   }

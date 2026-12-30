@@ -67,6 +67,10 @@ public abstract class Operator extends Token {
         return op;
     }
 
+    public String getSymbol() {
+        return op;
+    }
+
     public boolean isLeftParenthesis() {
         return leftParenthesis;
     }
