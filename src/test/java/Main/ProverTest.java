@@ -55,4 +55,17 @@ public class ProverTest {
     in = new BufferedReader(new StringReader("exit;"));
     Assertions.assertFalse(p.readBuffer(in, false));
   }
+
+  @Test
+  void testDispatch() throws Exception {
+    Session.setPathsAndNamesIntegrationTests();
+    Prover p = new Prover();
+    String command = "eval \"1=1\";";
+    Assertions.assertTrue(p.dispatch(command));
+    TestCase result = p.dispatchForIntegrationTest("  " + command + "  ", "eval");
+    Assertions.assertTrue(result.getAutomatonPairs().get(0).automaton().fa.isTRUE_AUTOMATON());
+    Assertions.assertNull(p.dispatchForIntegrationTest("# comment;", "comment"));
+    Assertions.assertFalse(p.dispatch("quit;"));
+    Assertions.assertNull(p.dispatchForIntegrationTest("quit;", "quit"));
+  }
 }

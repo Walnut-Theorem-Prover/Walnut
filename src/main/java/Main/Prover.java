@@ -408,26 +408,35 @@ public class Prover {
     return true;
   }
 
+  // A null test case alone cannot distinguish a normal command from a request to quit.
+  private record DispatchResult(boolean keepReading, TestCase testCase) {}
+
   public boolean dispatch(String s) throws IOException {
-    String originalCommand = s;
-    s = parseSetup(s);
-    if (s.isEmpty()) {
-      return true;
+    return dispatch(s, false).keepReading();
+  }
+
+  public TestCase dispatchForIntegrationTest(String s, String msg) throws IOException {
+    return dispatch(s.strip(), true).testCase();
+  }
+
+  private DispatchResult dispatch(String originalCommand, boolean forIntegrationTest) throws IOException {
+    String s = parseSetup(originalCommand);
+    if (s.isEmpty() || (forIntegrationTest && s.startsWith("#"))) {
+      return new DispatchResult(true, null);
     }
     Logging.logCommand(originalCommand);
 
     String commandName = commandName(s);
-    boolean exitVal = !(commandName.equals(EXIT) || commandName.equals(QUIT));
-    if (commandName.equals(LOAD)) {
-      exitVal = loadCommand(s); // special-case, since load is a batch command
-    } else {
-      processCommand(s, commandName);
-    }
+    DispatchResult result = switch (commandName) {
+      case EXIT, QUIT -> new DispatchResult(false, null);
+      case LOAD -> new DispatchResult(loadCommand(s), null);
+      default -> new DispatchResult(true, processCommand(s, commandName));
+    };
 
-    if (Prover.usingOTF) {
+    if (!forIntegrationTest && Prover.usingOTF) {
       Logging.logAndPrint(OTF_MESSAGE);
     }
-    return exitVal;
+    return result;
   }
 
   private String parseSetup(String s) {
@@ -453,19 +462,6 @@ public class Prover {
     Logging.configureForCommand(printFlag, printDetails);
 
     return s;
-  }
-
-  public TestCase dispatchForIntegrationTest(String s, String msg) throws IOException {
-    s = s.strip(); // remove start and end whitespace, Unicode-aware
-    String originalCommand = s;
-    s = parseSetup(s);
-
-    if (s.isEmpty() || s.startsWith("#")) {
-      return null;
-    }
-    Logging.logCommand(originalCommand);
-
-    return processCommand(s, commandName(s));
   }
 
   private static String commandName(String s) {
@@ -506,9 +502,6 @@ public class Prover {
       case DESCRIBE -> {
         return describeCommand(s);
       }
-      case EXIT, QUIT -> {
-        return null;
-      }
       case EXPORT -> {
         return exportCommand(s);
       }
@@ -533,9 +526,6 @@ public class Prover {
       }
       case LEFTQUO -> {
         return leftquoCommand(s);
-      }
-      case LOAD -> {
-        if (!loadCommand(s)) return null;
       }
       case MACRO -> {
         return macroCommand(s);
