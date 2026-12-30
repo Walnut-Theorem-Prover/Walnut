@@ -5,7 +5,7 @@ All notable changes to Walnut will be documented here. Format is based on [Keep 
 ## [Walnut 8] - in progress
 
 ### Added
-- Browser version of Walnut: the core is compiled to JavaScript with TeaVM and served as a static site. Files persist in browser storage and `.gv` output is rendered in the page. Thanks to [Aseem Raj Baranwal](https://github.com/aseemrb)
+- Browser version of Walnut: the core is compiled to JavaScript with TeaVM and [served as a static site](https://walnut-theorem-prover.github.io/Walnut/). Files persist in browser storage and `.gv` output is rendered in the page. Thanks to [Aseem Raj Baranwal](https://github.com/aseemrb)
 - BigInteger support for parameters [#2](https://github.com/Walnut-Theorem-Prover/Walnut/issues/2). Note: this does not allow arbitrarily-large Word Automaton outputs.
 - New `defword` command, making Word Automata first-class objects [#34](https://github.com/Walnut-Theorem-Prover/Walnut/issues/34)
 - `morphism` command now allows symbols outside of the range of 0-9 (for both domain and range) [#43](https://github.com/Walnut-Theorem-Prover/Walnut/issues/43)
