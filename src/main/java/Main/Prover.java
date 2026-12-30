@@ -33,8 +33,7 @@ import Main.Commands.*;
 import it.unimi.dsi.fastutil.ints.IntList;
 
 /**
- * This class contains the main method. It is responsible to get a command from user
- * and parse and dispatch the command appropriately.
+ * Walnut entry point. Parses and dispatches complete commands supplied by CommandReader.
  */
 public class Prover {
   static final String RE_START = "^";
@@ -256,6 +255,7 @@ public class Prover {
   public MetaCommands metaCommands = new MetaCommands();
 
   public static Prover mainProver = new Prover();
+  private final CommandReader reader = new CommandReader(this::dispatch);
   public boolean printDetails;
   public boolean printFlag;
 
@@ -331,81 +331,13 @@ public class Prover {
     Session.setPathsAndNames(sessionDir, homeDir, globalSession);
     return filename;
   }
-  public static void run(String filename) {
-    if (filename != null) {
-      File f = UtilityMethods.validateFile(Session.getReadAddressForCommandFiles(filename));
-      // read commands from file
-      try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(f)))) {
-        if (!mainProver.readBuffer(in, false)) return;
-      } catch (IOException e) {
-        Logging.printTruncatedStackTrace(e);
-      }
-    }
 
-    // Parse commands from the console.
-    System.out.println("Welcome to Walnut v" + Session.WALNUT_VERSION +
-        "! Type \"help;\" to see all available commands.");
-    if (Session.globalSession) {
-      System.out.println("Using global Walnut session.");
-    } else {
-      System.out.println("Starting Walnut session: " + Session.getName());
-    }
-    try (BufferedReader in = new BufferedReader(new InputStreamReader(System.in))) {
-      mainProver.readBuffer(in, true);
-    } catch (Exception e) {
-      Logging.printTruncatedStackTrace(e);
-    }
+  public static void run(String filename) {
+    mainProver.reader.run(filename);
   }
 
-  /**
-   * Takes a BufferedReader and reads from it until we hit end of file or exit command.
-   * @param console = true if in = System.in
-   */
   public boolean readBuffer(BufferedReader in, boolean console) {
-    try {
-      StringBuilder buffer = new StringBuilder();
-      while (true) {
-        if (console) {
-          System.out.print(Session.PROMPT);
-        }
-
-        String s = in.readLine();
-        if (s == null) {
-          return true;
-        }
-        s = s.strip(); // Remove spaces, Unicode-aware
-        if (s.startsWith("#")) {
-          System.out.println(s);
-          continue;
-        }
-
-        buffer.append(s);
-
-        if (!(s.endsWith(";") || s.endsWith(":"))) {
-          // keep appending
-          continue;
-        }
-
-        s = buffer.toString();
-        buffer = new StringBuilder();
-
-        if (!console) {
-          System.out.println(s);
-        }
-
-        try {
-          if (!dispatch(s)) {
-            return false;
-          }
-        } catch (RuntimeException e) {
-          Logging.printTruncatedStackTrace(e);
-        }
-      }
-    } catch (IOException e) {
-      Logging.printTruncatedStackTrace(e);
-    }
-
-    return true;
+    return reader.readBuffer(in, console);
   }
 
   // A null test case alone cannot distinguish a normal command from a request to quit.
@@ -581,15 +513,7 @@ public class Prover {
    */
   public boolean loadCommand(String s) {
     Matcher m = ProverHelper.matchOrFail(PAT_FOR_load_CMD, s, LOAD);
-    File f = UtilityMethods.validateFile(Session.getReadAddressForCommandFiles(m.group(L_FILENAME)));
-    try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(f)))) {
-      if (!readBuffer(in, false)) {
-        return false;
-      }
-    } catch (IOException e) {
-      Logging.printTruncatedStackTrace(e);
-    }
-    return true;
+    return reader.readFile(m.group(L_FILENAME));
   }
 
   public TestCase evalDefCommands(String s) {
