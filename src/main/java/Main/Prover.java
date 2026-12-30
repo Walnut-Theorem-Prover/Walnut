@@ -33,7 +33,7 @@ import Main.Commands.*;
 import it.unimi.dsi.fastutil.ints.IntList;
 
 /**
- * Walnut entry point. Parses and dispatches complete commands supplied by CommandReader.
+ * Walnut entry point. Dispatches commands supplied by CommandReader.
  */
 public class Prover {
   static final String RE_START = "^";
@@ -43,8 +43,6 @@ public class Prover {
   static final String RE_WORD_OF_CMD = "\\s+" + RE_WORD_OF_CMD_NO_SPC;
   // Optional "=<int>"
   public static final String RE_EQ_INT_OPTIONAL = "(=-?\\d+)?";
-
-  static final Pattern PAT_FOR_CMD = Pattern.compile(RE_START + "\\w+");
 
   public static final String FIXTRAILZERO = "fixtrailzero";
   public static final String CONVERT = "convert";
@@ -77,25 +75,12 @@ public class Prover {
   static final String RE_FOR_load_CMD = RE_START + LOAD + "\\s+(\\w+\\.txt)";
   static final Pattern PAT_FOR_load_CMD = Pattern.compile(RE_FOR_load_CMD);
 
-  // eval/def [<name> [<space-separated variables for matrix>]] "<predicate>"
-  static final String RE_FOR_eval_def_CMDS =
-      RE_START + "(eval|def)(?:\\s+(" + RE_IDENTIFIER + ")((?:\\s+" + RE_IDENTIFIER + ")*))?\\s+\"(.*)\"";
-  /**
-   * important groups in RE_FOR_eval_def_CMDS
-   */
-  static int ED_NAME = 2, ED_FREE_VARIABLES = 3, ED_PREDICATE = 4;
-  static final Pattern PAT_FOR_eval_def_CMDS = Pattern.compile(RE_FOR_eval_def_CMDS);
-
   public static final String DEFWORD = "defword";
   // readBuffer joins stripped lines, so the opening quote may immediately follow the name.
   static final Pattern PAT_FOR_defword_CMD = Pattern.compile(
       RE_START + DEFWORD + RE_WORD_OF_CMD + "\\s*\"(.*)\"$", Pattern.DOTALL);
 
   public static final String RE_EVAL_BINDING = RE_IDENTIFIER + "=-?\\d+(?:\\.\\.-?\\d+)?";
-  static final String RE_FOR_eval_def_output_CMD =
-      RE_START + "(eval|def)((?:\\s+" + RE_EVAL_BINDING + ")+)\\s+\"(.*)\"";
-  static final int EDO_BINDINGS = 2, EDO_PREDICATE = 3;
-  static final Pattern PAT_FOR_eval_def_output_CMD = Pattern.compile(RE_FOR_eval_def_output_CMD);
 
   public static final String MACRO = "macro";
   static final String RE_FOR_macro_CMD = RE_START + MACRO + RE_WORD_OF_CMD + "\\s+\"(.*)\"";
@@ -352,13 +337,21 @@ public class Prover {
   }
 
   private DispatchResult dispatch(String originalCommand, boolean forIntegrationTest) throws IOException {
-    String s = parseSetup(originalCommand);
+    currentEvalName = null;
+    metaCommands = new MetaCommands();
+    // Set verbosity before parsing metacommands, which can fail.
+    CommandParser parser = new CommandParser(originalCommand);
+    printFlag = parser.printFlag;
+    printDetails = parser.printDetails;
+    String s = parser.parse(metaCommands);
+    Logging.configureForCommand(printFlag, printDetails);
+
     if (s.isEmpty() || (forIntegrationTest && s.startsWith("#"))) {
       return new DispatchResult(true, null);
     }
     Logging.logCommand(originalCommand);
 
-    String commandName = commandName(s);
+    String commandName = CommandParser.commandName(s);
     DispatchResult result = switch (commandName) {
       case EXIT, QUIT -> new DispatchResult(false, null);
       case LOAD -> new DispatchResult(loadCommand(s), null);
@@ -369,37 +362,6 @@ public class Prover {
       Logging.logAndPrint(OTF_MESSAGE);
     }
     return result;
-  }
-
-  private String parseSetup(String s) {
-    currentEvalName = null;
-    metaCommands = new MetaCommands();
-    printDetails = printFlag = false; // reset flags
-
-    if (!s.endsWith(";") && !s.endsWith(":")) {
-      throw WalnutException.invalidCommand(s);
-    }
-    int endingToRemove = 1;
-    if (s.endsWith(":")) {
-      printFlag = true;
-      if (s.endsWith("::")) {
-        endingToRemove++;
-        printDetails = true;
-      }
-    }
-    s = s.substring(0, s.length() - endingToRemove); // remove ;|:|::
-    s = s.strip(); // remove end whitespace, Unicode-aware
-
-    s = metaCommands.parseMetaCommands(s, printDetails);
-    Logging.configureForCommand(printFlag, printDetails);
-
-    return s;
-  }
-
-  private static String commandName(String s) {
-    Matcher matcher = PAT_FOR_CMD.matcher(s);
-    if (!matcher.find()) throw WalnutException.invalidCommand(s);
-    return matcher.group();
   }
 
   private TestCase processCommand(String s, String commandName) throws IOException {
@@ -517,17 +479,12 @@ public class Prover {
   }
 
   public TestCase evalDefCommands(String s) {
-    Matcher outputMatcher = PAT_FOR_eval_def_output_CMD.matcher(s);
-    if (outputMatcher.matches()) {
-      currentEvalName = null;
-      return EvalDef.evalOutputCommand(
-          printFlag, printDetails, outputMatcher.group(EDO_PREDICATE), outputMatcher.group(EDO_BINDINGS));
+    CommandParser.EvalDefArguments args = CommandParser.parseEvalDef(s);
+    currentEvalName = args.name(); // null in headless mode
+    if (args.bindings() != null) {
+      return EvalDef.evalOutputCommand(printFlag, printDetails, args.predicate(), args.bindings());
     }
-
-    Matcher m = ProverHelper.matchOrFail(PAT_FOR_eval_def_CMDS, s, "eval/def");
-    currentEvalName = m.group(ED_NAME); // null in headless mode; used for export metacommand
-    return EvalDef.evalDefCommand(printFlag, printDetails,
-        m.group(ED_PREDICATE), currentEvalName, m.group(Prover.ED_FREE_VARIABLES));
+    return EvalDef.evalDefCommand(printFlag, printDetails, args.predicate(), currentEvalName, args.freeVariables());
   }
 
   public static TestCase macroCommand(String s) {
